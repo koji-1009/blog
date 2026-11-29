@@ -28,7 +28,7 @@ The Open Graph image (the preview shown when the post is shared) is generated fr
 - Headings start at `##`; the title is the page's only `#`.
 - Images: `![Alt text](./diff.png)`, with a relative path. They are optimized at build time. Describe what the image shows in the alt text.
 - Captions: a paragraph of only italic text right after an image, such as `*The diff: changed pixels in red.*`, is shown as its caption.
-- Code blocks are highlighted by Shiki. Name the language: `dart`, `bash`, `ts` and `yaml` are in use so far, and any language Shiki bundles works.
+- Code blocks are highlighted by Shiki. Name the language: `dart`, `bash`, `ts`, `tsx`, `yaml`, `json` and `text` are in use so far, and any language Shiki bundles works.
 
 ### Components (`.mdx` only)
 
