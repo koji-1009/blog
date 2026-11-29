@@ -10,7 +10,7 @@ Instructions for coding agents working in this repository. Human-facing setup is
 
 ## Architecture
 
-Follow [Crumple Zone Architecture](https://github.com/koji-1009/crumple-zone-architecture): the `crz` skill when writing Astro code and the `sieve` skill when styling. Both are Claude Code plugins from that repository's marketplace, enabled for this project in `.claude/settings.json` and invoked as `/crz:crz` and `/sieve:sieve`; update them with `claude plugin update crz@crumple-zone-architecture` (and `sieve@…`). Other agents can read the same guidance in that repository's `skill/crz.md` and `skill/sieve.md`. This site is fully static, so the parts of CRZ that assume `output: 'server'` (middleware, Actions, sessions, `500.astro`, server islands) do not apply.
+Follow [Crumple Zone Architecture](https://github.com/koji-1009/crumple-zone-architecture): the `crz` skill when writing Astro code and the `sieve` skill when styling. Both come in the `crz` Claude Code plugin from that repository's marketplace, enabled for this project in `.claude/settings.json` and invoked as `/crz:crz` and `/crz:sieve`; update it with `claude plugin update crz@crumple-zone-architecture`. Other agents can read the same guidance in that repository's `skill/crz.md` and `skill/sieve.md`. This site is fully static, so the parts of CRZ that assume `output: 'server'` (middleware, Actions, sessions, `500.astro`, server islands) do not apply.
 
 ```
 src/
