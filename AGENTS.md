@@ -37,7 +37,7 @@ Extract every nameable section into a component with its own `*.module.css`; kee
 - **Site URL** is set only in `site` in `astro.config.mjs`. Never hard-code it elsewhere; derive it from `Astro.site` / `context.site` (this is why `robots.txt` is an endpoint, not a file in `public/`).
 - **Language**: English only, but keep URLs and layouts free of a language segment so that `/ja/` can be added later.
 - **Client JavaScript**: none. Dark mode follows `prefers-color-scheme` only; there is no toggle and no client state.
-- **Syntax highlighting**: Astro's built-in Shiki with `github-dark-default` in both colour schemes (code blocks are always dark). Shiki bundles its languages, so any of them can be used in a post; the ones in use so far are `dart`, `bash`, `ts` and `yaml`. Do not add highlighting packages.
+- **Syntax highlighting**: Astro's built-in Shiki with `github-dark-default` in both colour schemes (code blocks are always dark). Shiki bundles its languages, so any of them can be used in a post; the ones in use so far are `dart`, `bash`, `ts`, `tsx`, `yaml`, `json` and `text`. Do not add highlighting packages.
 - **Styling**: CSS Modules + CSS custom properties. No Tailwind and no Astro scoped `<style>`.
   - `src/styles/tokens.css`: design tokens.
   - `src/styles/global.css`: base fixes, body typography, links and focus. Loaded on every page, so nothing page-specific goes here.
