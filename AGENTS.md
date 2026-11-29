@@ -10,7 +10,7 @@ Instructions for coding agents working in this repository. Human-facing setup is
 
 ## Architecture
 
-Follow [Crumple Zone Architecture](https://github.com/koji-1009/crumple-zone-architecture): the `crz` skill when writing Astro code and the `sieve` skill when styling. Both come in the `crz` Claude Code plugin from that repository's marketplace, enabled for this project in `.claude/settings.json` and invoked as `/crz:crz` and `/crz:sieve`; update it with `claude plugin update crz@crumple-zone-architecture`. Other agents can read the same guidance in that repository's `skill/crz.md` and `skill/sieve.md`. This site is fully static, so the parts of CRZ that assume `output: 'server'` (middleware, Actions, sessions, `500.astro`, server islands) do not apply.
+Follow [Crumple Zone Architecture](https://github.com/koji-1009/crumple-zone-architecture): the `crz` skill when writing Astro code and the `sieve` skill when styling. Both come in the `crz` Claude Code plugin from that repository's marketplace, enabled for this project in `.claude/settings.json` and invoked as `/crz:crz` and `/crz:sieve`; update it with `claude plugin update crz@crumple-zone-architecture`. Other agents can read the same guidance in that repository's `skill/crz.md` and `skill/sieve.md`. No page depends on the request, so every page is prerendered (`output` stays `'static'`, with no adapter). The parts of CRZ for on-demand rendering (middleware, Actions, sessions, flash messages, `500.astro`, Server Islands, partial-failure banners) do not apply; its rule for build-time failure does: a source's failure is never baked into a page as an error state (see `LinkCard` under Content).
 
 ```
 src/
