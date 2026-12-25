@@ -65,12 +65,12 @@ Extract every nameable section into a component with its own `*.module.css`; kee
 ```bash
 pnpm dev            # dev server; use `astro dev --background` for a background server,
                     # managed with `astro dev stop|status|logs`
-pnpm astro check    # type check (CI runs this)
+pnpm check          # type check (CI runs this)
 pnpm build          # static build into dist/ (CI runs this)
 pnpm preview        # serve dist/
 ```
 
-CI (`.github/workflows/ci.yml`) installs dependencies through `pnpm/setup` and runs `pnpm astro check` and `pnpm build` on every pull request.
+CI (`.github/workflows/ci.yml`) installs dependencies through `pnpm/setup` and runs `pnpm check` and `pnpm build` on every pull request.
 
 ## Quality bar
 
