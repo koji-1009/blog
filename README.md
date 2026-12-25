@@ -53,7 +53,7 @@ Requires Node.js 24 or later and pnpm (the version is pinned in `package.json` u
 ```bash
 pnpm install
 pnpm dev          # http://localhost:4321, drafts included
-pnpm astro check  # type check
+pnpm check        # type check
 pnpm build        # output in dist/, drafts excluded
 pnpm preview      # serve dist/
 ```
