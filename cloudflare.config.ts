@@ -5,7 +5,7 @@ import { defineConfig } from "cf/config";
 export default defineConfig({
 	worker: {
 		name: "blog",
-		compatibilityDate: "2026-09-24",
+		compatibilityDate: "2026-12-26",
 		assets: {
 			notFoundHandling: "404-page",
 		},
