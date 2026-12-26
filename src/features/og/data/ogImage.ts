@@ -30,7 +30,11 @@ const RING = 8;
 
 type Node = { type: string; props: Record<string, unknown> };
 
-function h(type: string, style: Record<string, unknown>, children?: unknown): Node {
+function h(
+  type: string,
+  style: Record<string, unknown>,
+  children?: unknown,
+): Node {
   return { type, props: { style, children } };
 }
 
@@ -118,9 +122,21 @@ function headline(content: OgContent): Node {
 
 function byline(host: string, avatarSrc: string): Node {
   return h('div', { display: 'flex', alignItems: 'center' }, [
-    { type: 'img', props: { src: avatarSrc, width: 72, height: 72, style: { borderRadius: 72 } } },
+    {
+      type: 'img',
+      props: {
+        src: avatarSrc,
+        width: 72,
+        height: 72,
+        style: { borderRadius: 72 },
+      },
+    },
     h('div', { display: 'flex', flexDirection: 'column', marginLeft: 24 }, [
-      h('div', { fontSize: 30, fontWeight: 600, color: color.foreground }, SITE_TITLE),
+      h(
+        'div',
+        { fontSize: 30, fontWeight: 600, color: color.foreground },
+        SITE_TITLE,
+      ),
       h('div', { fontSize: 24, color: color.muted }, host),
     ]),
   ]);
@@ -132,7 +148,9 @@ export async function renderOgImage(content: OgContent): Promise<Buffer> {
   const text = [
     SITE_TITLE,
     content.host,
-    ...(content.kind === 'post' ? [content.title, content.date] : [content.statement]),
+    ...(content.kind === 'post'
+      ? [content.title, content.date]
+      : [content.statement]),
   ].join('');
   const [fonts, avatarSrc] = await Promise.all([
     loadGoogleFont(FONT_FAMILY, [400, 600, 700], text),

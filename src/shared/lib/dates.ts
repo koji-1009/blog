@@ -1,5 +1,8 @@
 // Frontmatter dates have no time zone and are parsed as UTC midnight, so format them in UTC to keep the written day.
-const fullDate = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const fullDate = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'long',
+  timeZone: 'UTC',
+});
 const monthDay = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',

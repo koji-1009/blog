@@ -39,13 +39,18 @@ export function getLinkPreview(url: string): Promise<LinkPreview | null> {
 
 async function fetchLinkPreview(url: string): Promise<LinkPreview | null> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
     const title = readMeta(html, 'og:title') ?? readTitle(html);
     if (!title) throw new Error('no og:title or <title>');
     const image = readMeta(html, 'og:image');
-    const { title: cardTitle, description } = tidyGitHub(title, readMeta(html, 'og:description'));
+    const { title: cardTitle, description } = tidyGitHub(
+      title,
+      readMeta(html, 'og:description'),
+    );
     return {
       url,
       host: new URL(url).host,
@@ -54,7 +59,9 @@ async function fetchLinkPreview(url: string): Promise<LinkPreview | null> {
       image: image ? await fetchImage(new URL(image, url).href) : undefined,
     };
   } catch (error) {
-    console.warn(`[link-card] ${url}: ${message(error)}; rendering a plain link`);
+    console.warn(
+      `[link-card] ${url}: ${message(error)}; rendering a plain link`,
+    );
     return null;
   }
 }
@@ -65,9 +72,13 @@ async function fetchLinkPreview(url: string): Promise<LinkPreview | null> {
  */
 async function fetchImage(url: string): Promise<LinkPreviewImage | undefined> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const { data, info } = await sharp(Buffer.from(await response.arrayBuffer()))
+    const { data, info } = await sharp(
+      Buffer.from(await response.arrayBuffer()),
+    )
       .resize({ width: IMAGE_WIDTH, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer({ resolveWithObject: true });
@@ -77,7 +88,9 @@ async function fetchImage(url: string): Promise<LinkPreviewImage | undefined> {
       height: info.height,
     };
   } catch (error) {
-    console.warn(`[link-card] ${url}: ${message(error)}; showing the card without an image`);
+    console.warn(
+      `[link-card] ${url}: ${message(error)}; showing the card without an image`,
+    );
     return undefined;
   }
 }
@@ -97,7 +110,9 @@ function tidyGitHub(
   const suffix = ` - ${repo}`;
   return {
     title: repo,
-    description: description?.endsWith(suffix) ? description.slice(0, -suffix.length) : description,
+    description: description?.endsWith(suffix)
+      ? description.slice(0, -suffix.length)
+      : description,
   };
 }
 
@@ -117,7 +132,9 @@ function readMeta(html: string, property: string): string | undefined {
 }
 
 function readAttribute(tag: string, name: string): string | undefined {
-  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'));
+  const match = tag.match(
+    new RegExp(`\\b${name}\\s*=\\s*("([^"]*)"|'([^']*)')`, 'i'),
+  );
   return match ? (match[2] ?? match[3]) : undefined;
 }
 
@@ -136,14 +153,17 @@ const namedEntities: Record<string, string> = {
 };
 
 function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (entity, body: string) => {
-    if (body[0] === '#') {
-      const code =
-        body[1] === 'x' || body[1] === 'X'
-          ? parseInt(body.slice(2), 16)
-          : parseInt(body.slice(1), 10);
-      return Number.isNaN(code) ? entity : String.fromCodePoint(code);
-    }
-    return namedEntities[body.toLowerCase()] ?? entity;
-  });
+  return text.replace(
+    /&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi,
+    (entity, body: string) => {
+      if (body[0] === '#') {
+        const code =
+          body[1] === 'x' || body[1] === 'X'
+            ? parseInt(body.slice(2), 16)
+            : parseInt(body.slice(1), 10);
+        return Number.isNaN(code) ? entity : String.fromCodePoint(code);
+      }
+      return namedEntities[body.toLowerCase()] ?? entity;
+    },
+  );
 }
