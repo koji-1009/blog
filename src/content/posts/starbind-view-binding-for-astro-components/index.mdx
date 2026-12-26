@@ -234,7 +234,7 @@ What I did know, from years of using View Binding on Android and building apps, 
 
 Three choices let me trust and maintain a library whose deepest Astro internals I did not write by hand:
 
-- **What ships to the browser is small enough to read whole.** All the heavy work happens at build time, with zero npm dependencies. What actually enters an application's bundle is the twenty-line `bind` function shown above, checked in tests by comparing the entire generated module and `.d.ts` against hand-written expectations.
+- **What ships to the browser is small enough to read whole.** All the heavy work happens at build time, with zero npm dependencies. What actually enters an application's bundle is the twenty-line `bind` function shown above, checked in tests by comparing the entire generated module and `.d.ts` against the expected output. Opus and I discussed what that output should be, Opus wrote it down, and I reviewed it.
 - **Tests verify behavior through real Astro and Chromium, not mocks.** At 100% line, function, and branch coverage, the test suite runs `astro build` and `astro dev` on temporary Astro projects, and those two plus `astro check` on a sample app that installs the built package. It also compiles generated declarations with `tsc`, and executes the generated modules inside headless Chromium (via Playwright) against the HTML Astro actually renders.
 - **Scheduled CI tests against the latest Astro release.** Because starbind calls into the app's own Astro and Vite rather than reimplementing them, a weekly workflow drops the lockfile and runs the full suite against the newest Astro and Vite versions within its supported ranges, so upstream shifts surface immediately.
 
