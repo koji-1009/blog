@@ -67,12 +67,12 @@ The site deploys with Workers Builds (Cloudflare's Git integration). One-time se
 1. **Workers & Pages** → **Create application** → **Import a repository** (**Get started**), choose the Git account and select `koji-1009/blog`.
 2. Set the build settings, then **Save and Deploy**:
    - Build command: `pnpm build`
-   - Deploy command: `pnpm wrangler deploy`
+   - Deploy command: `pnpm cf deploy ./dist`
+   - Preview command: `pnpm cf previews deploy ./dist`
    - Production branch: `main`
-3. Under **Settings** → **Build** → **Build Variables and Secrets**, add `PNPM_VERSION` with the same version as `packageManager` in `package.json` (currently `12.6.0`). The Workers Builds image defaults to an older pnpm, and its documentation does not say that it reads `packageManager`. Update this variable whenever `packageManager` changes.
-4. Under **Settings** → **Domains & Routes** → **Add** → **Custom Domain**, enter `blog.koji-1009.com` and select **Add Custom Domain**. The `koji-1009.com` zone must be one you own in Cloudflare, and `blog.koji-1009.com` must not already have a CNAME record.
+3. Under **Settings** → **Domains & Routes** → **Add** → **Custom Domain**, enter `blog.koji-1009.com` and select **Add Custom Domain**. The `koji-1009.com` zone must be one you own in Cloudflare, and `blog.koji-1009.com` must not already have a CNAME record.
 
-After that, every push to `main` builds and deploys the site. The Worker name (`blog`) and asset settings are in `wrangler.jsonc`. The site URL is set only in `astro.config.mjs` (`site`).
+After that, every push to `main` builds and deploys the site. Workers Builds runs the pnpm version pinned in `packageManager`. The Worker name (`blog`) and asset settings are in `cloudflare.config.ts`. The site URL is set only in `astro.config.mjs` (`site`).
 
 ## License
 
