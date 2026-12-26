@@ -1,0 +1,247 @@
+---
+title: "starbind: View Binding for Astro Components"
+description: starbind generates typed DOM references and duplicate-ID checks from your .astro templates, with no dependencies and no selector strings in client scripts.
+pubDate: 2026-12-26
+tags: [astro, typescript, coding-agents]
+---
+
+import LinkCard from '../../../features/posts/components/LinkCard.astro';
+
+In Astro, reaching for `querySelector` means something on the page has to happen on the client. Yet two very different kinds of `<script>` end up looking the same:
+
+- a script that only wires browser APIs — focus, clipboard, `<output>`, scroll — onto elements the template already defines;
+- a script that creates, clones, or rearranges elements at run time.
+
+Those two do not carry the same complexity or the same risk, but `querySelector` makes them look alike. Even when the DOM structure is fixed by the template right above the script, you still search the document by string, cast the result, and assert that it exists:
+
+```ts
+const plan = document.querySelector<HTMLSelectElement>("#plan-type")!;
+```
+
+Coming from years of Android development, that line looks just like `findViewById` before Android introduced [View Binding](https://developer.android.com/topic/libraries/view-binding). It repeats three things the markup already says: the `id`, the element's type, and that the element is always there. When the template changes, the script goes out of date without any error. And because static lookups and dynamic DOM manipulation share the same primitive, a five-line `<script>` reads like imperative DOM surgery — pushing components into framework islands before they hold any client state, or letting genuinely dynamic DOM mutations blend into routine lookups.
+
+On Android, View Binding solved this by generating a binding class straight from each layout XML: every view with an `@+id` got its exact subclass, views present in every configuration were non-null, and views present only in some configurations were nullable.
+
+Android had already solved the `findViewById` problem, so I wondered whether the same idea could remove `querySelector`. It had solved it more than once. [Butter Knife](https://github.com/JakeWharton/butterknife) replaced the calls with annotations on fields, such as `@BindView(R.id.user) EditText username`. The lookup was gone, but the class still repeated the view's ID and type. View Binding generates both from the layout, and Butter Knife's own README now tells users to switch to it.
+
+For Astro, I followed View Binding because everything ends up as HTML. Whatever a script declares, the elements it gets are the ones in the rendered HTML, and the template is what decides that HTML. A Butter Knife for Astro would keep a second copy of each `id` and type in the script. Reading the template leaves only one.
+
+If an Astro template hands its own elements to `<script>` in the same way, what remains in client code is only what is truly dynamic. I built [starbind](https://github.com/koji-1009/starbind) with Claude Opus to bring that model to Astro:
+
+- **No selectors or casts**: `bind(root)` returns typed references for the elements the template gives an `id`, without changing the rendered HTML.
+- **Types follow the template**: each reference is an eager non-null property, a live `| null` getter, or a lookup function depending on how the template renders it.
+- **Duplicate-ID checks across pages**: `astro check` and `astro build` fail when a template, a component tree, or a page renders the same `id` twice for certain.
+- **Zero dependencies**: only the generated `bind` function — plain JavaScript that imports nothing — ships to the browser.
+
+The name combines the star in Astro with View Binding.
+
+## The template is the binding
+
+Install the package and add the integration:
+
+```bash
+pnpm add starbind
+```
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import starbind from "starbind";
+
+export default defineConfig({
+  integrations: [starbind()],
+});
+```
+
+Run `pnpm astro sync` once so your editor sees the generated declarations before the dev server starts. The integration takes no options.
+
+For every `.astro` file under `srcDir`, starbind provides a virtual module named `starbind:<path>` (its path under `srcDir`, without `.astro`):
+
+```astro
+---
+// src/components/OrderForm.astro
+interface Props {
+  showPromo?: boolean;
+  photos: { label: string }[];
+}
+const { showPromo = false, photos } = Astro.props;
+---
+<form>
+  {showPromo && <div id="promo-banner">Campaign</div>}
+  <select id="plan-type">…</select>
+  <output id="selected-count">0</output>
+  <ul id="photo-cards">{photos.map((p) => <li>{p.label}</li>)}</ul>
+</form>
+
+<script>
+  import { bind } from "starbind:components/OrderForm";
+
+  const ui = bind(document);
+  ui.planType.addEventListener("change", () => {
+    ui.selectedCount.value = ui.planType.value; // HTMLOutputElement, HTMLSelectElement
+  });
+  ui.photoCards.hidden = ui.photoCards.children.length === 0; // HTMLUListElement
+  ui.promoBanner?.remove(); // HTMLDivElement | null
+</script>
+```
+
+Each `id` in the template becomes a camelCase property on `ui`, typed from the project's `lib.dom` (HTML, SVG, MathML, and any custom elements declared on `HTMLElementTagNameMap`). HTML already uses `id` for declarative bindings such as `<label for>`, `aria-controls`, `popovertarget`, and `commandfor`; starbind reads those same `id`s instead of inventing a `data-*` attribute of its own.
+
+How an element is rendered decides how `bind(root)` exposes it:
+
+| Markup | Type in `Refs` | Looked up |
+| --- | --- | --- |
+| `<select id="plan-type">` (always rendered) | `readonly planType: HTMLSelectElement` | once when `bind(root)` runs; throws if missing |
+| `{showPromo && <div id="promo-banner" />}` (conditional) | `readonly promoBanner: HTMLDivElement \| null` | on every property access (live getter) |
+| ``<li id={`row-${item.id}`}>`` (decided at run time) | `readonly row: (itemId: string \| number) => HTMLLIElement \| null` | on every call |
+
+Those three shapes reflect what the template guarantees:
+
+- `ui.planType` is always rendered, so it is resolved eagerly and needs no null check.
+- `ui.promoBanner` may be absent, or removed later as in `ui.promoBanner?.remove()`. Because it is a live getter rather than a cached node, reading it again after removal returns `null` instead of holding a detached element, and reading it after the element is inserted finds it.
+- `ui.row(item.id)` has an `id` pattern fixed by the template, while the key itself comes from run-time data.
+
+When the template changes, `astro check` catches the script immediately. Wrap `<select id="plan-type">` in `{hasPlans && …}`, rename its `id`, or read `ui.promoBanner` without narrowing `null`, and type checking fails:
+
+```ts
+ui.promoBanner.hidden = true;
+// error TS18047: 'ui.promoBanner' is possibly 'null'.
+
+ui.billingPlan;
+// error TS2339: Property 'billingPlan' does not exist on type 'Refs'.
+```
+
+## What ships to the browser
+
+For `OrderForm.astro` above, `starbind:components/OrderForm` resolves to this module:
+
+```js
+function find(root, id) {
+  if (id === "") return null;
+  const selector = "#" + CSS.escape(id);
+  return root.matches?.(selector) ? root : root.querySelector(selector);
+}
+
+function required(root, id) {
+  const element = find(root, id);
+  if (element === null)
+    throw new Error("[starbind] Missing required bound element with id " + JSON.stringify(id) + " in component \"components/OrderForm\".");
+  return element;
+}
+
+export function bind(root) {
+  const _e0 = required(root, "plan-type");
+  const _e1 = required(root, "selected-count");
+  const _e2 = required(root, "photo-cards");
+  return {
+    get "promoBanner"() { return find(root, "promo-banner"); },
+    "planType": _e0,
+    "selectedCount": _e1,
+    "photoCards": _e2,
+  };
+}
+```
+
+And `.astro/integrations/starbind/bindings.d.ts` holds its declaration. The generated file looks each type up by tag name; here they are shortened to what they resolve to:
+
+```ts
+declare module "starbind:components/OrderForm" {
+  export interface Refs {
+    /** Bound to <div> `id="promo-banner"` (live conditional/nullable getter) in `src/components/OrderForm.astro` */
+    readonly "promoBanner": HTMLDivElement | null;
+    /** Bound to <select> `id="plan-type"` (eager required) in `src/components/OrderForm.astro` */
+    readonly "planType": HTMLSelectElement;
+    /** Bound to <output> `id="selected-count"` (eager required) in `src/components/OrderForm.astro` */
+    readonly "selectedCount": HTMLOutputElement;
+    /** Bound to <ul> `id="photo-cards"` (eager required) in `src/components/OrderForm.astro` */
+    readonly "photoCards": HTMLUListElement;
+  }
+
+  export function bind(root: ParentNode): Refs;
+}
+```
+
+The two files grow at very different prices. TypeScript erases types before anything runs, so however rich the declaration gets, the browser downloads none of it. I took that as a reason to generate as much type information as the template can support: every extra detail is a gain for the script's author and costs the page nothing. The JavaScript, which visitors do pay for, stays as small as it can be.
+
+The generated module imports nothing. If a template has no required elements, `required` is omitted; if it binds nothing, `find` is omitted too. `CSS.escape` handles characters that are valid in an `id` but special in a CSS selector, and `root` itself is checked before searching inside it.
+
+starbind has no `dependencies` of its own — only a peer dependency on `astro`. Templates are read at build time, and none of that machinery enters the client bundle. Each module also exports `Refs`, so helper functions or controller classes outside the `.astro` file can accept `ui: Refs` without importing DOM selectors.
+
+## Types follow the template
+
+Typing `ui.planType` as non-null is only sound if the template really guarantees that element. Wherever that guarantee holds at build time, starbind keeps the type tight; wherever it does not, the type widens instead of guessing:
+
+- **Shared constants work as `id`s.** Constant expressions — frontmatter `const` values, imported `as const` objects, `enum`s, `static readonly` fields, and `import.meta.env` — are evaluated at build time. You can keep `id`s in a shared module when a `<label for>` or `commandfor` pairs with an element, and still get exact property names and types:
+
+  ```ts
+  // src/components/ids.ts
+  export const ORDER_IDS = { planType: "order-plan-type" } as const;
+  ```
+
+  ```astro
+  ---
+  import { ORDER_IDS } from "./ids";
+  ---
+  <label for={ORDER_IDS.planType}>Plan</label>
+  <select id={ORDER_IDS.planType}>…</select>
+  <!-- ui.orderPlanType: HTMLSelectElement -->
+  ```
+
+  Build-time conditions such as `{import.meta.env.PROD ? … : …}` follow the same rule: a branch that never renders is not bound, and an element on a branch that always renders stays required.
+- **Anything that may not render drops to `| null`.** If the frontmatter may return early (such as `if (!user) return Astro.redirect("/login");`), Astro skips the template on that path, so every binding becomes `| null`. Elements placed after markup the build cannot see through — a `<slot />`, another component, `{content}`, or `{photos.map(…)}` — also drop to `| null` (and wider namespace types where unclosed markup could affect parsing). Putting static controls above `.map(…)` or `<slot />`, as `OrderForm.astro` does with `<output id="selected-count">`, keeps them non-null.
+- **Tag contexts and possible ID overlaps are reflected in the union.** An `<a>` in HTML is `HTMLAnchorElement`, while an `<a>` inside `<svg>` is `SVGAElement`. And because `bind` returns the first matching element, a lookup function's return type includes any other element in the template whose `id` its argument could produce: inside `<div id="photo-cards">`, ``<button id={`photo-${photo.id}`}>`` could produce `"photo-cards"` when `photo.id` is `"cards"`, so `ui.photo(photoId)` includes `HTMLDivElement` in its return type.
+
+## Catching duplicate IDs across a page
+
+Even an element that always renders is unsafe to look up by `id` if the page renders two of them. HTML requires `id`s to be unique in a document; when two elements share one, `#id` queries, `<label for>`, and `commandfor` silently hit the first.
+
+starbind checks each template on its own, each component together with the components it renders, and every page across its full component tree, taking into account the props and slots each tag passes. Suppose `src/components/Card.astro` has a fixed `id`:
+
+```astro
+<article>
+  <h2 id="title"><slot /></h2>
+</article>
+```
+
+Rendering `Card` twice in `src/pages/index.astro` fails `astro check`, `astro build`, and `astro sync`:
+
+```astro
+---
+import Card from "../components/Card.astro";
+---
+<Card>First</Card>
+<Card>Second</Card>
+```
+
+```text
+src/pages/index.astro:5: id "title" renders twice on this page: <h2> at src/components/Card.astro:2 through <Card> on line 4, and <h2> at src/components/Card.astro:2 through <Card> on line 5.
+```
+
+The same check catches a page whose `<h1 id="site-title">` collides with one inside its `<Layout>`, or two sibling components given the same constant `id` prop. To place `Card` more than once, its `id` has to incorporate a prop (such as ``id={`title-${slug}`}`` from `const { slug } = Astro.props`). Once you make that change, `starbind:components/Card` replaces `ui.title` with the function `ui.title(slug)`: you cannot accidentally write a single-instance script for a multi-instance component.
+
+## Deliberate boundaries
+
+starbind stops at the boundary of what the template declares, on purpose:
+
+- **One component's template per `bind`.** A component cannot reach into a parent's or a child component's elements through `starbind:*`. To coordinate across components, pass the element reference in code, typed with `Refs`.
+- **No automatic multi-instance scanning.** In Astro, a component's `<script>` runs once per page even when the component renders several times. starbind does not query the document for copies behind your back: the script finds its roots itself (for example with `data-*` attributes, or `bind(this)` inside a custom element) or passes each item's key to the generated lookup function.
+- **No `<ClientRouter />` lifecycle wrapper.** With `<ClientRouter />`, call `bind` inside an `astro:page-load` listener on pages that render the component.
+- **No events, state, or rendering.** Once an interaction needs to build DOM nodes the template never declared, reconcile a changing list, or hold client state, that work is genuinely dynamic. Keeping starbind out of it makes the line where explicit DOM code or a framework island earns its place easy to see.
+
+## Built around "what it does", with Opus writing the internals
+
+I am an Android and Flutter engineer, not an Astro contributor. I could not have written an integration that hooks into Astro's template compilation and Vite's environments on my own, and I still could not explain every line of its internal template evaluator from memory.
+
+What I did know, from years of using View Binding on Android and building apps, was what this library needed to do — and where it needed to stop. Through dialogue with Claude Opus, we worked from that contract outward: what `bind(root)` returns, when a reference must drop from required to `| null`, what counts as a build-time constant, when duplicate `id`s across a page must fail the build, and what stays under "Not supported". Every one of those decisions is a product and specification question, recorded in [`docs/guide.md`](https://github.com/koji-1009/starbind/blob/main/docs/guide.md), [`docs/diagnostics.md`](https://github.com/koji-1009/starbind/blob/main/docs/diagnostics.md), and [`docs/specification.md`](https://github.com/koji-1009/starbind/blob/main/docs/specification.md), and enforced by [`AGENTS.md`](https://github.com/koji-1009/starbind/blob/main/AGENTS.md).
+
+Three choices let me trust and maintain a library whose deepest Astro internals I did not write by hand:
+
+- **What ships to the browser is small enough to read whole.** All the heavy work happens at build time, with zero npm dependencies. What actually enters an application's bundle is the twenty-line `bind` function shown above, checked in tests by comparing the entire generated module and `.d.ts` against hand-written expectations.
+- **Tests verify behavior through real Astro and Chromium, not mocks.** At 100% line, function, and branch coverage, the test suite runs `astro build` and `astro dev` on temporary Astro projects, and those two plus `astro check` on a sample app that installs the built package. It also compiles generated declarations with `tsc`, and executes the generated modules inside headless Chromium (via Playwright) against the HTML Astro actually renders.
+- **Scheduled CI tests against the latest Astro release.** Because starbind calls into the app's own Astro and Vite rather than reimplementing them, a weekly workflow drops the lockfile and runs the full suite against the newest Astro and Vite versions within its supported ranges, so upstream shifts surface immediately.
+
+## Try it
+
+starbind requires Astro 7 (`^7.3.6`) and Node 24 or later. It is on [npm](https://www.npmjs.com/package/starbind) and [MIT-licensed](https://github.com/koji-1009/starbind/blob/main/LICENSE). If you write `<script>` tags in Astro, try it on a component or two; issues and feedback are welcome.
+
+<LinkCard url="https://github.com/koji-1009/starbind" />
