@@ -1,8 +1,8 @@
 ---
-import Base from '../../layouts/Base.astro';
 import Timeline from '../../features/posts/components/Timeline.astro';
-import styles from './_tag.module.css';
 import { getPosts, type Post } from '../../features/posts/data/posts';
+import Base from '../../layouts/Base.astro';
+import styles from './_tag.module.css';
 
 export async function getStaticPaths() {
   const posts = await getPosts();

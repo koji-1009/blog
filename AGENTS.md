@@ -46,7 +46,7 @@ Extract every nameable section into a component with its own `*.module.css`; kee
   - Only tokens defined in `docs/design.md` exist; do not invent token names.
 - **Linting and formatting**: Biome (`biome.json`), pinned exactly.
   - TypeScript, CSS and JSON are linted and formatted. `.astro` files are linted only: Biome's support for them is experimental, and its formatter moves inline elements onto their own line, which drops the space before them from the built page (`maintainer. <a>` became `maintainer.<a>`). Markdown and SVG are excluded; the formatter adds a blank line inside the frontmatter of `pages/about.md`.
-  - Import sorting is off, because the order of imports decides the order of the CSS. `noNonNullAssertion` is off because `site` is always set in `astro.config.mjs`; `noDescendingSpecificity` is off because the pairs it reports set different properties or match different elements.
+  - Import sorting is on, in `.astro` files too. The order of imports decides the order of the CSS, so no style may depend on it.
 - **Package manager**: pnpm 12, pinned exactly in `packageManager`. Do not change `minimumReleaseAge` (pnpm's default refuses versions published less than 24 hours ago); a freshly published version not being installable is expected, not a bug. Build-script approvals are recorded in `pnpm-workspace.yaml` (`allowBuilds`).
 - `sharp` is a direct dependency because Astro's image service cannot resolve it through pnpm's isolated `node_modules` otherwise.
 

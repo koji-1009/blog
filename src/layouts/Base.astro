@@ -1,11 +1,11 @@
 ---
 import '../styles/global.css';
-import styles from './Base.module.css';
-import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import { OG_HEIGHT, OG_WIDTH } from '../features/og/data/ogImage';
 import { isoDate } from '../shared/lib/dates';
 import { SITE_DESCRIPTION, SITE_TITLE } from '../shared/lib/site';
-import { OG_HEIGHT, OG_WIDTH } from '../features/og/data/ogImage';
+import styles from './Base.module.css';
 
 interface Props {
   /** Page title without the site name. Omit on the home page. */
