@@ -5,33 +5,57 @@
  * Vertical spacing is set only on the start side of each block, so that each gap
  * is decided by one rule rather than by margin collapsing.
  */
-.prose > * { margin-block: 0; }
+.prose > * {
+  margin-block: 0;
+}
 
-.prose > * + * { margin-block-start: 1.25em; }
+.prose > * + * {
+  margin-block-start: 1.25em;
+}
 
 .prose > :is(pre, table, p:has(> img), :has(> figure)),
-.prose > :is(pre, table, p:has(> img), :has(> figure)) + * { margin-block-start: var(--space-l); }
+.prose > :is(pre, table, p:has(> img), :has(> figure)) + * {
+  margin-block-start: var(--space-l);
+}
 
-.prose > * + :is(h2, h3) { margin-block-start: var(--space-2xl); }
-.prose > * + h3 { margin-block-start: var(--space-xl); }
+.prose > * + :is(h2, h3) {
+  margin-block-start: var(--space-2xl);
+}
+.prose > * + h3 {
+  margin-block-start: var(--space-xl);
+}
 
-.prose > :is(h2, h3) + * { margin-block-start: var(--space-s); }
+.prose > :is(h2, h3) + * {
+  margin-block-start: var(--space-s);
+}
 
-.prose :is(h2, h3) { scroll-margin-block-start: var(--space-l); }
+.prose :is(h2, h3) {
+  scroll-margin-block-start: var(--space-l);
+}
 
 /* ---- Lists ---- */
 
-.prose :is(ul, ol) { padding-inline-start: 1.5em; }
+.prose :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
 
 .prose li + li,
-.prose li > :is(ul, ol) { margin-block-start: var(--space-xs); }
+.prose li > :is(ul, ol) {
+  margin-block-start: var(--space-xs);
+}
 
-.prose li::marker { color: var(--color-foreground-muted); }
+.prose li::marker {
+  color: var(--color-foreground-muted);
+}
 
 /* ---- Links ---- */
 
-.prose a { text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.prose a:hover { text-decoration-color: currentColor; }
+.prose a {
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.prose a:hover {
+  text-decoration-color: currentColor;
+}
 
 /* ---- Code ---- */
 
@@ -89,7 +113,9 @@
   text-align: center;
 }
 
-.prose > p:has(> img) + p:has(> em:only-child) + * { margin-block-start: var(--space-l); }
+.prose > p:has(> img) + p:has(> em:only-child) + * {
+  margin-block-start: var(--space-l);
+}
 
 /* ---- Quotes ---- */
 
@@ -101,8 +127,12 @@
   background-color: var(--color-tint);
 }
 
-.prose blockquote > :first-child { margin-block-start: 0; }
-.prose blockquote > :last-child { margin-block-end: 0; }
+.prose blockquote > :first-child {
+  margin-block-start: 0;
+}
+.prose blockquote > :last-child {
+  margin-block-end: 0;
+}
 
 /* ---- Tables ---- */
 

@@ -8,7 +8,9 @@
   font-size: var(--text-sm);
 }
 
-.header a { text-decoration: none; }
+.header a {
+  text-decoration: none;
+}
 
 /* The node from the post list, as the site mark. */
 .siteName {
@@ -41,4 +43,6 @@
   font-weight: 500;
 }
 
-.nav a:hover { color: var(--color-accent); }
+.nav a:hover {
+  color: var(--color-accent);
+}

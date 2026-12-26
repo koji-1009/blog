@@ -11,7 +11,9 @@
   text-wrap: balance;
 }
 
-.lead + * { margin-block-start: var(--space-l); }
+.lead + * {
+  margin-block-start: var(--space-l);
+}
 
 .heading {
   margin: 0 0 var(--space-l);

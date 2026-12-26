@@ -3,5 +3,9 @@
   font-weight: 600;
 }
 
-.back a { text-decoration: none; }
-.back a:hover { text-decoration: underline; }
+.back a {
+  text-decoration: none;
+}
+.back a:hover {
+  text-decoration: underline;
+}

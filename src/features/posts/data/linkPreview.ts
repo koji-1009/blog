@@ -71,7 +71,11 @@ async function fetchImage(url: string): Promise<LinkPreviewImage | undefined> {
       .resize({ width: IMAGE_WIDTH, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer({ resolveWithObject: true });
-    return { src: `data:image/webp;base64,${data.toString('base64')}`, width: info.width, height: info.height };
+    return {
+      src: `data:image/webp;base64,${data.toString('base64')}`,
+      width: info.width,
+      height: info.height,
+    };
   } catch (error) {
     console.warn(`[link-card] ${url}: ${message(error)}; showing the card without an image`);
     return undefined;
@@ -83,12 +87,18 @@ async function fetchImage(url: string): Promise<LinkPreviewImage | undefined> {
  * "GitHub - owner/repo: <description>" and the description is "<description> - owner/repo".
  * Show "owner/repo" as the title and the description once.
  */
-function tidyGitHub(title: string, description: string | undefined): { title: string; description?: string } {
+function tidyGitHub(
+  title: string,
+  description: string | undefined,
+): { title: string; description?: string } {
   const match = title.match(/^GitHub - ([\w.-]+\/[\w.-]+)(?::|$)/);
   if (!match) return { title, description };
   const repo = match[1];
   const suffix = ` - ${repo}`;
-  return { title: repo, description: description?.endsWith(suffix) ? description.slice(0, -suffix.length) : description };
+  return {
+    title: repo,
+    description: description?.endsWith(suffix) ? description.slice(0, -suffix.length) : description,
+  };
 }
 
 function message(error: unknown): string {
@@ -116,12 +126,22 @@ function readTitle(html: string): string | undefined {
   return match ? decodeEntities(match[1]).trim() || undefined : undefined;
 }
 
-const namedEntities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const namedEntities: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
 
 function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (entity, body: string) => {
     if (body[0] === '#') {
-      const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      const code =
+        body[1] === 'x' || body[1] === 'X'
+          ? parseInt(body.slice(2), 16)
+          : parseInt(body.slice(1), 10);
       return Number.isNaN(code) ? entity : String.fromCodePoint(code);
     }
     return namedEntities[body.toLowerCase()] ?? entity;

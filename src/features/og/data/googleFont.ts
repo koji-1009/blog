@@ -17,15 +17,23 @@ const TIMEOUT_MS = 10_000;
  * Throws when a request fails: an Open Graph image cannot be drawn without a font, and a failed
  * build leaves the deployed site as it was.
  */
-export async function loadGoogleFont(family: string, weights: FontFace['weight'][], text: string): Promise<FontFace[]> {
+export async function loadGoogleFont(
+  family: string,
+  weights: FontFace['weight'][],
+  text: string,
+): Promise<FontFace[]> {
   const url = new URL('https://fonts.googleapis.com/css2');
   url.searchParams.set('family', `${family}:wght@${weights.join(';')}`);
   url.searchParams.set('text', text);
   const css = await fetchOk(url.href).then((response) => response.text());
 
-  const faces = [...css.matchAll(/font-weight: (\d+);\s*src: url\((.+?)\) format\('(?:truetype|opentype)'\)/g)];
+  const faces = [
+    ...css.matchAll(/font-weight: (\d+);\s*src: url\((.+?)\) format\('(?:truetype|opentype)'\)/g),
+  ];
   if (faces.length !== weights.length) {
-    throw new Error(`[og-image] Google Fonts returned ${faces.length} of ${weights.length} faces of ${family}`);
+    throw new Error(
+      `[og-image] Google Fonts returned ${faces.length} of ${weights.length} faces of ${family}`,
+    );
   }
   return Promise.all(
     faces.map(async ([, weight, src]) => ({

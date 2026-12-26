@@ -9,7 +9,9 @@
   color: var(--color-foreground-muted);
 }
 
-.footer p { margin: 0; }
+.footer p {
+  margin: 0;
+}
 
 .links {
   display: flex;
@@ -25,4 +27,6 @@
   text-decoration: none;
 }
 
-.links a:hover { color: var(--color-accent); }
+.links a:hover {
+  color: var(--color-accent);
+}

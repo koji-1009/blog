@@ -18,4 +18,6 @@
   text-decoration: none;
 }
 
-.tag:hover { text-decoration: underline; }
+.tag:hover {
+  text-decoration: underline;
+}

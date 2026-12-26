@@ -12,11 +12,19 @@
 }
 
 .name,
-.role { margin: 0; }
+.role {
+  margin: 0;
+}
 
-.name { font-weight: 600; }
+.name {
+  font-weight: 600;
+}
 
 /* Keep the handle whole; it would otherwise break at its hyphen on narrow screens. */
-.name a { white-space: nowrap; }
+.name a {
+  white-space: nowrap;
+}
 
-.role { color: var(--color-foreground-muted); }
+.role {
+  color: var(--color-foreground-muted);
+}

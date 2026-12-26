@@ -75,13 +75,27 @@ function headline(content: OgContent): Node {
     const dateLine = 40;
     const size = titleSize(content.title);
     return h('div', { display: 'flex', flexDirection: 'column' }, [
-      h('div', { display: 'flex', position: 'relative', fontSize: 30, lineHeight: `${dateLine}px`, color: color.muted }, [
-        siteMark(dateLine),
-        content.date,
-      ]),
       h(
         'div',
-        { marginTop: 24, fontSize: size, fontWeight: 700, lineHeight: 1.15, letterSpacing: '-0.02em', color: color.foreground },
+        {
+          display: 'flex',
+          position: 'relative',
+          fontSize: 30,
+          lineHeight: `${dateLine}px`,
+          color: color.muted,
+        },
+        [siteMark(dateLine), content.date],
+      ),
+      h(
+        'div',
+        {
+          marginTop: 24,
+          fontSize: size,
+          fontWeight: 700,
+          lineHeight: 1.15,
+          letterSpacing: '-0.02em',
+          color: color.foreground,
+        },
         content.title,
       ),
     ]);
@@ -89,7 +103,15 @@ function headline(content: OgContent): Node {
   const line = 62;
   return h(
     'div',
-    { display: 'flex', position: 'relative', fontSize: 46, fontWeight: 600, lineHeight: `${line}px`, letterSpacing: '-0.01em', color: color.foreground },
+    {
+      display: 'flex',
+      position: 'relative',
+      fontSize: 46,
+      fontWeight: 600,
+      lineHeight: `${line}px`,
+      letterSpacing: '-0.01em',
+      color: color.foreground,
+    },
     [siteMark(line), h('div', {}, content.statement)],
   );
 }
@@ -107,8 +129,15 @@ function byline(host: string, avatarSrc: string): Node {
 /** Renders a 1200 × 630 PNG in the site's style: the rail and node, the headline, and the author's byline. */
 export async function renderOgImage(content: OgContent): Promise<Buffer> {
   // Every string in the image, so that the font subset has each character it draws.
-  const text = [SITE_TITLE, content.host, ...(content.kind === 'post' ? [content.title, content.date] : [content.statement])].join('');
-  const [fonts, avatarSrc] = await Promise.all([loadGoogleFont(FONT_FAMILY, [400, 600, 700], text), loadAvatar()]);
+  const text = [
+    SITE_TITLE,
+    content.host,
+    ...(content.kind === 'post' ? [content.title, content.date] : [content.statement]),
+  ].join('');
+  const [fonts, avatarSrc] = await Promise.all([
+    loadGoogleFont(FONT_FAMILY, [400, 600, 700], text),
+    loadAvatar(),
+  ]);
   const tree = h(
     'div',
     {
@@ -122,7 +151,14 @@ export async function renderOgImage(content: OgContent): Promise<Buffer> {
       fontFamily: FONT_FAMILY,
     },
     [
-      h('div', { position: 'absolute', left: RAIL_X - 2, top: 0, width: 4, height: OG_HEIGHT, backgroundColor: color.rail }),
+      h('div', {
+        position: 'absolute',
+        left: RAIL_X - 2,
+        top: 0,
+        width: 4,
+        height: OG_HEIGHT,
+        backgroundColor: color.rail,
+      }),
       headline(content),
       byline(content.host, avatarSrc),
     ],

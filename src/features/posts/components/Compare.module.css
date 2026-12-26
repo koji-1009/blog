@@ -11,7 +11,9 @@
   gap: var(--space-l) var(--space-m);
 }
 
-.side { margin: 0; }
+.side {
+  margin: 0;
+}
 
 .caption {
   margin-block-start: var(--space-s);

@@ -14,10 +14,14 @@
   text-decoration: none;
 }
 
-.card:hover { border-color: var(--color-accent); }
+.card:hover {
+  border-color: var(--color-accent);
+}
 
 /* Without an image, the text takes the whole row. */
-.card:not(:has(img)) { grid-template-columns: 1fr; }
+.card:not(:has(img)) {
+  grid-template-columns: 1fr;
+}
 
 .body {
   display: flex;
@@ -39,7 +43,9 @@
   line-height: var(--leading-tight);
 }
 
-.card:hover .title { color: var(--color-accent); }
+.card:hover .title {
+  color: var(--color-accent);
+}
 
 .description,
 .host {
