@@ -109,7 +109,7 @@ The node (an accent-coloured circle with a soft ring) is the site's mark. It app
 
 - Paragraph gap 1.25em. h2 has 64px above it and h3 40px; both have 8px below, because a heading belongs to what follows it. Code blocks, images and tables have 24px around them.
 - Links: accent with a 1px underline at 40% opacity, full opacity on hover, so links are visible without striping the text.
-- Inline code: `--color-tint` background, 4px radius.
+- Inline code: `--color-tint` background, 4px radius. A long path or identifier wraps rather than widening the page on narrow screens.
 - Code blocks: dark surface, 8px radius, 16px × 24px padding, 15px text with 1.6 leading. The language (from Shiki's `data-language`) is shown above the code as a small uppercase label, drawn with CSS only.
 - Images: centred, 1px `--color-rule` border (so white screenshots do not merge into the page) and 8px radius.
 - Image captions: a paragraph of only italic text (`*…*`) right after an image is its caption, 14px muted and centred, 8px below the image. Markdown has no caption syntax, and this keeps the image going through Astro's image optimization, which raw `<figure>` HTML would not.

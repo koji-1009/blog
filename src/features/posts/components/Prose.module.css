@@ -24,8 +24,9 @@
 	margin-block-start: var(--space-s);
 }
 
+/* A heading after one of these keeps its own, larger space. */
 .prose > :is(pre, table, p:has(> img), :has(> figure)),
-.prose > :is(pre, table, p:has(> img), :has(> figure)) + * {
+.prose > :is(pre, table, p:has(> img), :has(> figure)) + :not(h2, h3) {
 	margin-block-start: var(--space-l);
 }
 
@@ -64,6 +65,8 @@
 	border-radius: var(--radius-s);
 	background-color: var(--color-tint);
 	font-size: 0.875em;
+	/* A long path or identifier wraps rather than widening the page on narrow screens. */
+	overflow-wrap: break-word;
 }
 
 /* Code blocks use a dark theme in both colour schemes; see docs/design.md. */
@@ -113,7 +116,7 @@
 	text-align: center;
 }
 
-.prose > p:has(> img) + p:has(> em:only-child) + * {
+.prose > p:has(> img) + p:has(> em:only-child) + :not(h2, h3) {
 	margin-block-start: var(--space-l);
 }
 

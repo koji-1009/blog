@@ -164,6 +164,8 @@ export async function renderOgImage(content: OgContent): Promise<Buffer> {
 			justifyContent: "space-between",
 			width: OG_WIDTH,
 			height: OG_HEIGHT,
+			// satori adds the padding outside the width and height otherwise.
+			boxSizing: "border-box",
 			padding: `96px 96px 72px ${TEXT_X}px`,
 			backgroundColor: color.surface,
 			fontFamily: FONT_FAMILY,
