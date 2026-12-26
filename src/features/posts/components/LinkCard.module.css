@@ -14,13 +14,13 @@
 	text-decoration: none;
 }
 
-.card:hover {
-	border-color: var(--color-accent);
-}
-
 /* Without an image, the text takes the whole row. */
 .card:not(:has(img)) {
 	grid-template-columns: 1fr;
+}
+
+.card:hover {
+	border-color: var(--color-accent);
 }
 
 .body {
