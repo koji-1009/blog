@@ -54,6 +54,8 @@ Requires Node.js 24 or later and pnpm (the version is pinned in `package.json` u
 pnpm install
 pnpm dev          # http://localhost:4321, drafts included
 pnpm check        # type check
+pnpm lint         # lint and check formatting (Biome)
+pnpm format       # format (Biome)
 pnpm build        # output in dist/, drafts excluded
 pnpm preview      # serve dist/
 ```
