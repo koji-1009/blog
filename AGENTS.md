@@ -5,7 +5,7 @@ Instructions for coding agents working in this repository. Human-facing setup is
 ## Project
 
 - English technical blog at `https://blog.koji-1009.com`, moved from Medium.
-- Astro, fully static output, no adapter. Served by Cloudflare Workers static assets (`cloudflare.config.ts`) through Workers Builds, which deploys `dist/` with the `cf` CLI (`cf deploy ./dist`). Do not run `cf migrate` or `cf init`: they add the `@astrojs/cloudflare` adapter, which a static site does not need and whose default `workerd` prerendering cannot load `sharp`.
+- Astro, fully static output, no adapter. Served by Cloudflare Workers static assets (`cloudflare.config.ts`) through Workers Builds, which builds and deploys with the `cf` CLI (`cf build`, then `cf deploy --prebuilt`; `cf previews deploy` alone for previews). `cf build` runs `astro build` and writes `dist/` to `.cloudflare/output/`; it needs `output: "static"` written in `astro.config.mjs`, although that is Astro's default. Do not run `cf migrate` or `cf init`: they add the `@astrojs/cloudflare` adapter, which a static site does not need and whose default `workerd` prerendering cannot load `sharp`.
 - Look up Astro APIs in the official documentation (https://docs.astro.build) before using them; do not write them from memory. Astro 7 renders Markdown with Sätteri, not remark/rehype.
 
 ## Architecture

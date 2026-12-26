@@ -66,9 +66,10 @@ The site deploys with Workers Builds (Cloudflare's Git integration). One-time se
 
 1. **Workers & Pages** → **Create application** → **Import a repository** (**Get started**), choose the Git account and select `koji-1009/blog`.
 2. Set the build settings, then **Save and Deploy**:
-   - Build command: `pnpm build`
-   - Deploy command: `pnpm cf deploy ./dist`
-   - Preview command: `pnpm cf previews deploy ./dist`
+   - Production build command: `pnpm cf build`
+   - Production deploy command: `pnpm cf deploy --prebuilt`
+   - Preview build command: empty (`cf previews deploy` builds the site itself; it does not accept the output of `cf build`, which is for production)
+   - Preview deploy command: `pnpm cf previews deploy`
    - Production branch: `main`
 3. Under **Settings** → **Domains & Routes** → **Add** → **Custom Domain**, enter `blog.koji-1009.com` and select **Add Custom Domain**. The `koji-1009.com` zone must be one you own in Cloudflare, and `blog.koji-1009.com` must not already have a CNAME record.
 

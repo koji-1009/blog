@@ -1,7 +1,7 @@
 import { defineConfig } from "cf/config";
 
-// Assets-only Worker: no entrypoint. The directory is an argument of the deploy command
-// (`cf deploy ./dist`), not a setting here.
+// Assets-only Worker: no entrypoint. `cf build` finds the directory from the Astro config;
+// it is not a setting here.
 export default defineConfig({
 	worker: {
 		name: "blog",
