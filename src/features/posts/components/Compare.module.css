@@ -5,19 +5,19 @@
  * in height shows at the bottom edge.
  */
 .compare {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  align-items: start;
-  gap: var(--space-l) var(--space-m);
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: start;
+	gap: var(--space-l) var(--space-m);
 }
 
 .side {
-  margin: 0;
+	margin: 0;
 }
 
 .caption {
-  margin-block-start: var(--space-s);
-  color: var(--color-foreground-muted);
-  font-size: var(--text-sm);
-  text-align: center;
+	margin-block-start: var(--space-s);
+	color: var(--color-foreground-muted);
+	font-size: var(--text-sm);
+	text-align: center;
 }

@@ -45,8 +45,9 @@ Extract every nameable section into a component with its own `*.module.css`; kee
   - Component-specific styles: one `*.module.css` per component, next to it.
   - Only tokens defined in `docs/design.md` exist; do not invent token names.
 - **Linting and formatting**: Biome (`biome.json`), pinned exactly.
-  - TypeScript, CSS and JSON are linted and formatted. `.astro` files are linted only: Biome's support for them is experimental, and its formatter moves inline elements onto their own line, which drops the space before them from the built page (`maintainer. <a>` became `maintainer.<a>`). Markdown and SVG are excluded; the formatter adds a blank line inside the frontmatter of `pages/about.md`.
-  - Import sorting is off, because the order of imports decides the order of the CSS. `noNonNullAssertion` is off because `site` is always set in `astro.config.mjs`; `noDescendingSpecificity` is off because the pairs it reports set different properties or match different elements.
+  - It covers everything except SVG and `.claude/`. Support for `.astro` files is experimental and enabled under `html`.
+  - In `.astro` files, write a space between text and an inline element as `{" "}` when the line is long enough to wrap. The formatter moves the element onto its own line, and Astro drops a line break there from the built page (`maintainer. <a>` became `maintainer.<a>`).
+  - Import sorting is on, in `.astro` files too. The order of imports decides the order of the CSS, so no style may depend on it.
 - **Package manager**: pnpm 12, pinned exactly in `packageManager`. Do not change `minimumReleaseAge` (pnpm's default refuses versions published less than 24 hours ago); a freshly published version not being installable is expected, not a bug. Build-script approvals are recorded in `pnpm-workspace.yaml` (`allowBuilds`).
 - `sharp` is a direct dependency because Astro's image service cannot resolve it through pnpm's isolated `node_modules` otherwise.
 
@@ -70,7 +71,7 @@ pnpm dev            # dev server; use `astro dev --background` for a background 
                     # managed with `astro dev stop|status|logs`
 pnpm check          # type check (CI runs this)
 pnpm lint           # lint and check formatting with Biome (CI runs `pnpm biome ci`)
-pnpm format         # format TypeScript, CSS and JSON with Biome
+pnpm format         # format with Biome
 pnpm build          # static build into dist/ (CI runs this)
 pnpm preview        # serve dist/
 ```

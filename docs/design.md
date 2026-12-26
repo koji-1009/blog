@@ -24,17 +24,17 @@ The node (an accent-coloured circle with a soft ring) is the site's mark. It app
 
 ## Colour
 
-| Token | Light | Dark | Use |
-| --- | --- | --- | --- |
-| `--color-surface` | `#ffffff` | `#111318` | Page background |
-| `--color-foreground` | `#1c2128` | `#e6e8eb` | Body text, titles |
-| `--color-foreground-muted` | `#59626e` | `#9aa3ae` | Dates, descriptions, navigation, footer |
-| `--color-accent` | `#0b62c4` | `#79b0ff` | Links, nodes, focus, quote bar |
-| `--color-accent-soft` | `#eef3fb` | `#1a2433` | Tag pills, the ring around the site mark |
-| `--color-tint` | `#f3f5f7` | `#1d2129` | Inline code, year labels, table headers, quotes |
-| `--color-rule` | `#e4e7eb` | `#272b33` | Dividing lines, image borders |
-| `--color-rail` | `#cfd5dd` | `#3a414b` | The rail in the post list |
-| `--color-code-surface` | `#0d1117` | `#0d1117` | Code blocks |
+| Token                      | Light     | Dark      | Use                                             |
+| -------------------------- | --------- | --------- | ----------------------------------------------- |
+| `--color-surface`          | `#ffffff` | `#111318` | Page background                                 |
+| `--color-foreground`       | `#1c2128` | `#e6e8eb` | Body text, titles                               |
+| `--color-foreground-muted` | `#59626e` | `#9aa3ae` | Dates, descriptions, navigation, footer         |
+| `--color-accent`           | `#0b62c4` | `#79b0ff` | Links, nodes, focus, quote bar                  |
+| `--color-accent-soft`      | `#eef3fb` | `#1a2433` | Tag pills, the ring around the site mark        |
+| `--color-tint`             | `#f3f5f7` | `#1d2129` | Inline code, year labels, table headers, quotes |
+| `--color-rule`             | `#e4e7eb` | `#272b33` | Dividing lines, image borders                   |
+| `--color-rail`             | `#cfd5dd` | `#3a414b` | The rail in the post list                       |
+| `--color-code-surface`     | `#0d1117` | `#0d1117` | Code blocks                                     |
 
 - Contrast (WCAG): body text 16.2 : 1 / 15.1 : 1 (light / dark); muted 6.2 : 1 / 7.3 : 1, and 5.7 : 1 / 6.3 : 1 on the tint; accent 5.9 : 1 / 8.4 : 1, and 5.3 : 1 / 7.0 : 1 on the soft accent. All meet AA.
 - Code blocks use Shiki's `github-dark-default` in both schemes. On a white page a dark block is the strongest possible signal that "this is code", which matters in code-heavy posts, and its comment colour (`#8b949e`) keeps 6.2 : 1 against `#0d1117`. In dark mode the block gets a 1px `--color-rule` border (`--color-code-border`) so it stays separate from the dark page.
@@ -51,16 +51,16 @@ The node (an accent-coloured circle with a soft ring) is the site's mark. It app
 
 ## Sizes
 
-| Token | Size | Use |
-| --- | --- | --- |
-| `--text-xs` | 13px | Code language label |
-| `--text-sm` | 14px | Dates, navigation, footer, tags, year labels, image captions |
-| `--text-code` | 15px | Code blocks |
-| `--text-base` | 18px | Body text |
-| `--text-lg` | 20px | Post titles in the list, post description |
-| `--text-h3` / `--text-h2` | 20px / 24px | Headings in posts |
-| `--text-h1` | 32–44px (fluid) | Post title, tag name |
-| `--text-lead` | 22–28px (fluid) | The sentence on the home page |
+| Token                     | Size            | Use                                                          |
+| ------------------------- | --------------- | ------------------------------------------------------------ |
+| `--text-xs`               | 13px            | Code language label                                          |
+| `--text-sm`               | 14px            | Dates, navigation, footer, tags, year labels, image captions |
+| `--text-code`             | 15px            | Code blocks                                                  |
+| `--text-base`             | 18px            | Body text                                                    |
+| `--text-lg`               | 20px            | Post titles in the list, post description                    |
+| `--text-h3` / `--text-h2` | 20px / 24px     | Headings in posts                                            |
+| `--text-h1`               | 32–44px (fluid) | Post title, tag name                                         |
+| `--text-lead`             | 22–28px (fluid) | The sentence on the home page                                |
 
 - Body 18px with 1.7 leading for long reading on screens; headings 1.25.
 - The two fluid sizes use `clamp()` so large type shrinks smoothly on phones without a breakpoint.
