@@ -28,7 +28,9 @@ export async function loadGoogleFont(
   const css = await fetchOk(url.href).then((response) => response.text());
 
   const faces = [
-    ...css.matchAll(/font-weight: (\d+);\s*src: url\((.+?)\) format\('(?:truetype|opentype)'\)/g),
+    ...css.matchAll(
+      /font-weight: (\d+);\s*src: url\((.+?)\) format\('(?:truetype|opentype)'\)/g,
+    ),
   ];
   if (faces.length !== weights.length) {
     throw new Error(
@@ -46,7 +48,10 @@ export async function loadGoogleFont(
 }
 
 async function fetchOk(url: string): Promise<Response> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`[og-image] ${url}: HTTP ${response.status}`);
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!response.ok)
+    throw new Error(`[og-image] ${url}: HTTP ${response.status}`);
   return response;
 }

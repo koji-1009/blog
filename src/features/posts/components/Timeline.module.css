@@ -58,7 +58,13 @@
   content: "";
   position: absolute;
   inset-inline-start: calc(var(--rail-x) - var(--node) / 2);
-  inset-block-start: calc(var(--text-sm) * var(--leading-body) / 2 - var(--node) / 2);
+  inset-block-start: calc(
+    var(--text-sm) *
+    var(--leading-body) /
+    2 -
+    var(--node) /
+    2
+  );
   width: var(--node);
   height: var(--node);
   border-radius: 50%;

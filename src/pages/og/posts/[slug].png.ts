@@ -8,12 +8,17 @@ export const getStaticPaths = (async () => {
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }) satisfies GetStaticPaths;
 
-export const GET: APIRoute<{ post: Post }> = async ({ props: { post }, site }) => {
+export const GET: APIRoute<{ post: Post }> = async ({
+  props: { post },
+  site,
+}) => {
   const png = await renderOgImage({
     kind: 'post',
     title: post.data.title,
     date: formatDate(post.data.pubDate),
     host: site!.host,
   });
-  return new Response(new Uint8Array(png), { headers: { 'Content-Type': 'image/png' } });
+  return new Response(new Uint8Array(png), {
+    headers: { 'Content-Type': 'image/png' },
+  });
 };

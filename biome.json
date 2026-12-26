@@ -1,18 +1,56 @@
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!.claude", "!**/*.md", "!**/*.mdx", "!**/*.svg"] },
-  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "javascript": { "formatter": { "quoteStyle": "single" } },
-  "html": { "experimentalFullSupportEnabled": true },
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!.claude",
+      "!**/*.md",
+      "!**/*.mdx",
+      "!**/*.svg"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space"
+  },
   "linter": {
+    "enabled": true,
     "rules": {
+      "preset": "recommended",
       "style": {
         "noDescendingSpecificity": "off",
         "noNonNullAssertion": "off"
       }
     }
   },
-  "assist": { "actions": { "source": { "organizeImports": "off" } } },
-  "overrides": [{ "includes": ["**/*.astro"], "formatter": { "enabled": false } }]
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.astro"],
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ]
 }
