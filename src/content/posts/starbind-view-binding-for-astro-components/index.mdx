@@ -22,9 +22,7 @@ Coming from years of Android development, that line looks just like `findViewByI
 
 On Android, View Binding solved this by generating a binding class straight from each layout XML: every view with an `@+id` got its exact subclass, views present in every configuration were non-null, and views present only in some configurations were nullable.
 
-Android had already solved the `findViewById` problem, so I wondered whether the same idea could remove `querySelector`. It had solved it more than once. [Butter Knife](https://github.com/JakeWharton/butterknife) replaced the calls with annotations on fields, such as `@BindView(R.id.user) EditText username`. The lookup was gone, but the class still repeated the view's ID and type. View Binding generates both from the layout, and Butter Knife's own README now tells users to switch to it.
-
-For Astro, I followed View Binding because everything ends up as HTML. Whatever a script declares, the elements it gets are the ones in the rendered HTML, and the template is what decides that HTML. A Butter Knife for Astro would keep a second copy of each `id` and type in the script. Reading the template leaves only one.
+Android had already solved the `findViewById` problem, so I wondered whether the same idea could remove `querySelector`. It suits Astro because everything ends up as HTML: whatever a script declares, the elements it gets are the ones in the rendered HTML, and the template is what decides that HTML. If the references are generated from the template, each `id` and type is written only once.
 
 If an Astro template hands its own elements to `<script>` in the same way, what remains in client code is only what is truly dynamic. I built [starbind](https://github.com/koji-1009/starbind) with Claude Opus to bring that model to Astro:
 
