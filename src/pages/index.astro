@@ -1,21 +1,21 @@
 ---
-import Byline from '../components/Byline.astro';
-import Timeline from '../features/posts/components/Timeline.astro';
-import { getPosts } from '../features/posts/data/posts';
-import Base from '../layouts/Base.astro';
-import { SITE_DESCRIPTION } from '../shared/lib/site';
-import styles from './_index.module.css';
+import Byline from "../components/Byline.astro";
+import Timeline from "../features/posts/components/Timeline.astro";
+import { getPosts } from "../features/posts/data/posts";
+import Base from "../layouts/Base.astro";
+import { SITE_DESCRIPTION } from "../shared/lib/site";
+import styles from "./_index.module.css";
 
 const posts = await getPosts();
 ---
 
 <Base>
-  <section class={styles.intro}>
-    <p class={styles.lead}>{SITE_DESCRIPTION}</p>
-    <Byline />
-  </section>
-  <section aria-labelledby="posts">
-    <h1 id="posts" class={styles.heading}>Posts</h1>
-    <Timeline posts={posts} />
-  </section>
+	<section class={styles.intro}>
+		<p class={styles.lead}>{SITE_DESCRIPTION}</p>
+		<Byline />
+	</section>
+	<section aria-labelledby="posts">
+		<h1 id="posts" class={styles.heading}>Posts</h1>
+		<Timeline posts={posts} />
+	</section>
 </Base>

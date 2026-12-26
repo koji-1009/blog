@@ -6,14 +6,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
-		"includes": [
-			"**",
-			"!!**/dist",
-			"!.claude",
-			"!**/*.md",
-			"!**/*.mdx",
-			"!**/*.svg"
-		]
+		"includes": ["**", "!!**/dist", "!.claude", "!**/*.svg"]
 	},
 	"formatter": {
 		"enabled": true,
@@ -31,16 +24,11 @@
 		}
 	},
 	"html": {
-		"experimentalFullSupportEnabled": true
-	},
-	"overrides": [
-		{
-			"includes": ["**/*.astro"],
-			"formatter": {
-				"enabled": false
-			}
+		"experimentalFullSupportEnabled": true,
+		"formatter": {
+			"enabled": true
 		}
-	],
+	},
 	"assist": {
 		"enabled": true,
 		"actions": {
