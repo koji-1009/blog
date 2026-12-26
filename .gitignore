@@ -2,8 +2,8 @@
 dist/
 # generated types
 .astro/
-# wrangler local state
-.wrangler/
+# cf build output and local state
+.cloudflare/
 
 # dependencies
 node_modules/
