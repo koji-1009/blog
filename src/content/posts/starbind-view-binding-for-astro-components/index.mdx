@@ -29,7 +29,7 @@ If an Astro template hands its own elements to `<script>` in the same way, what 
 
 - **No selectors or casts**: `bind(root)` returns typed references for the elements the template gives an `id`, without changing the rendered HTML.
 - **Types follow the template**: each reference is an eager non-null property, a live `| null` getter, or a lookup function depending on how the template renders it.
-- **Duplicate-ID checks across pages**: `astro check` and `astro build` fail when a template, a component tree, or a page renders the same `id` twice for certain.
+- **Duplicate-ID checks across pages**: `astro build` fails when a template, a component tree, or a page renders the same `id` twice for certain.
 - **Zero dependencies**: only the generated `bind` function — plain JavaScript that imports nothing — ships to the browser.
 
 The name combines the star in Astro with View Binding.
@@ -202,7 +202,7 @@ starbind checks each template on its own, each component together with the compo
 </article>
 ```
 
-Rendering `Card` twice in `src/pages/index.astro` fails `astro check`, `astro build`, and `astro sync`:
+Rendering `Card` twice in `src/pages/index.astro` fails `astro build`:
 
 ```astro
 ---
@@ -215,6 +215,8 @@ import Card from "../components/Card.astro";
 ```text
 src/pages/index.astro:5: id "title" renders twice on this page: <h2> at src/components/Card.astro:2 through <Card> on line 4, and <h2> at src/components/Card.astro:2 through <Card> on line 5.
 ```
+
+`astro sync` and `astro check` log the same message, but do not fail on it.
 
 The same check catches a page whose `<h1 id="site-title">` collides with one inside its `<Layout>`, or two sibling components given the same constant `id` prop. To place `Card` more than once, its `id` has to incorporate a prop (such as ``id={`title-${slug}`}`` from `const { slug } = Astro.props`). Once you make that change, `starbind:components/Card` replaces `ui.title` with the function `ui.title(slug)`: you cannot accidentally write a single-instance script for a multi-instance component.
 
