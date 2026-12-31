@@ -1,0 +1,289 @@
+---
+title: "starbind: Catching Silent Mistakes in Astro Templates"
+description: Two new checks in starbind 0.6 find buttons that cannot work, elements the browser moves, and data that does not reach a script as the type it expects.
+pubDate: 2026-12-31
+tags: [astro, typescript, html]
+---
+
+import LinkCard from '../../../features/posts/components/LinkCard.astro';
+
+Here is a search form with a button that opens a filter panel. The button is a component, `src/components/FilterButton.astro`:
+
+```astro
+<button popovertarget="filters">Filters</button>
+```
+
+So is the panel, `src/components/FilterPanel.astro`:
+
+```astro
+<div id="filters" popover>…</div>
+```
+
+And `src/pages/search.astro` puts them together:
+
+```astro
+---
+import FilterButton from "../components/FilterButton.astro";
+import FilterPanel from "../components/FilterPanel.astro";
+---
+<form action="/search">
+  <input type="search" name="q" aria-label="Search" />
+  <FilterButton />
+</form>
+<FilterPanel />
+```
+
+Click "Filters", and the panel does not open. The form is submitted instead.
+
+A `<button>` without a `type` is a submit button, and inside a form, `popovertarget` only works on `type="button"`. Each of the three files is fine on its own, the types are correct, the build passes, and the browser logs nothing.
+
+What is broken here is the connection from the button to the panel. Whether it works also depends on the form around the button, and nothing checks the three files together.
+
+[The first version of starbind](/posts/starbind-view-binding-for-astro-components/) made one such connection safe, the one from a script to the elements of its template. With that in place, I looked at what else can come apart when you build with plain Astro, without a UI framework. Talking it through with AI, I settled on two more connections to check, and [starbind](https://github.com/koji-1009/starbind) 0.6 has an optional integration for each:
+
+- **From element to element: `starbindpage()`.** `popovertarget`, `commandfor` and `<label for>` all name another element by `id`. starbind already renders each page with its components at build time to find duplicate `id`s, so it can also check the element that is named, the form around a button, and whether the browser keeps each element where you wrote it.
+- **From the server to a script: `starbinddata()`.** Under a strict Content Security Policy (CSP), a list or an object should reach a script as JSON, not as part of its code. But the TypeScript types are lost on the way, so the server and the script can disagree without anyone noticing.
+
+## Checking the page: `starbindpage()`
+
+It needs no other package. Add it next to `starbind()`:
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import starbind, { starbindpage } from "starbind";
+
+export default defineConfig({
+  integrations: [starbind(), starbindpage()],
+});
+```
+
+The search page now fails `astro build`:
+
+```text
+src/components/FilterButton.astro:1: popovertarget on <button> has no effect in a form, where only a button of type="button" acts on what it names. Write type="button". (in src/pages/search.astro)
+```
+
+The report names the line to change and the page that makes it wrong. With `<button type="button" popovertarget="filters">`, the panel opens and the form is not submitted.
+
+You do not have to wait for a build to see this. `astro dev` logs the same reports when the server starts, and after each edit it logs the new ones. `astro sync` and `astro check` report them too, and exit with an error.
+
+### References that do nothing
+
+HTML can do a lot without a script: `popovertarget` opens a popover, and `commandfor` with `command="show-modal"` opens a `<dialog>`. When such a reference is wrong, usually nothing happens. `starbindpage()` also reports a target of the wrong kind, such as a panel that has lost its `popover` attribute:
+
+```text
+src/pages/about.astro:8: popovertarget="settings" does nothing: <div id="settings"> at src/components/Panel.astro:1 has no popover attribute. Add popover to it.
+```
+
+The same goes for `command="show-modal"` on something other than a `<dialog>`, a `command` the browser does not have, a `<label for>` that names a `<div>`, a `form` attribute that names no `<form>`, and a `list` attribute that names no `<datalist>`.
+
+An `id` that no element on the page has is a warning, not an error, because a script may add the element later:
+
+```text
+src/pages/about.astro:10: aria-describedby on <input> names "hint", an id that no element of the page has.
+```
+
+### Elements the browser moves
+
+The other kind of mistake is about nesting. Say `src/components/Note.astro` renders a `<div>`:
+
+```astro
+<div class="note"><slot /></div>
+```
+
+and a page uses it in a paragraph:
+
+```astro
+<p class="lead">
+  Prices exclude tax. <Note>Updated daily.</Note>
+</p>
+```
+
+A `<p>` cannot contain a `<div>`, so the HTML parser closes the paragraph early. This is what the browser ends up with:
+
+```html
+<p class="lead">Prices exclude tax. </p><div class="note">Updated daily.</div><p></p>
+```
+
+The note is no longer in the paragraph, so a CSS rule such as `.lead .note { … }` does not apply to it, and there is an extra empty `<p>`. The page's source shows a `<Note>` in a `<p>`, and only the component knows that it is a `<div>`. starbind sees both:
+
+```text
+src/components/Note.astro:1: <div> is not in the <p> at src/pages/about.astro:5: the browser ends the <p> before it. Move it out. (in src/pages/about.astro)
+```
+
+Here, a `<span>` in `Note.astro` is enough to fix it.
+
+`starbindpage()` also reports content that the browser moves out of a `<table>`, a `<form>` inside a `<form>`, and a `<tr>` outside a `<table>`.
+
+## Checking the data: `starbinddata()`
+
+The second connection carries data from the server to a script. For a single string or number, a `data-…` attribute is enough. For a list or an object, there are two common ways, `define:vars` and JSON in a `<script>`, and a CSP decides between them.
+
+### Why the data should be JSON
+
+The shortcut in Astro is `define:vars`, here in `src/components/PlanPrice.astro`:
+
+```astro
+---
+const { prices } = Astro.props; // { basic: 10, pro: 25 }
+---
+<select id="plan" aria-label="Plan">
+  <option>basic</option>
+  <option>pro</option>
+</select>
+<output id="price">{prices.basic}</output>
+<script define:vars={{ prices }}>
+  const plan = document.querySelector("#plan");
+  plan.addEventListener("change", () => {
+    document.querySelector("#price").value = prices[plan.value];
+  });
+</script>
+```
+
+It writes the values into the code of the script. That is exactly what a CSP against XSS is suspicious of: the browser should run only the code you wrote, and here the code changes with the data.
+
+Without `define:vars`, plain Astro suits a strict policy very well. It bundles each component's `<script>` at build time, so the code is the same whatever the data is. Turn on [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), and Astro gives each page a policy with the hashes of its scripts, with no need for `'unsafe-inline'`:
+
+```js
+// astro.config.mjs
+export default defineConfig({
+  security: { csp: true },
+  // …
+});
+```
+
+It does not work with `<ClientRouter />` or with Shiki, Astro's default highlighter, so check its limitations first.
+
+The policy blocks the `define:vars` script above. Astro does not apply it in `astro dev`, so the script works while you develop and stops working in the built site. `starbinddata()` warns about every `<script define:vars>`, and with `security.csp` on, it is an error:
+
+```text
+src/components/PlanPrice.astro:9: define:vars makes an inline script the page's Content Security Policy blocks: write the data to <script type="application/json">.
+```
+
+JSON in a `<script type="application/json">` keeps code and data apart. The browser never runs it, so the policy has nothing to block, and the script that reads it stays a normal bundled one.
+
+### What can go wrong with JSON
+
+JSON in a `<script>` has two problems of its own: the text can end the element early, and the types stop at `JSON.stringify`. This is `src/components/ProductList.astro`:
+
+```astro
+---
+import type { Product } from "../products"; // { name: string; price: number; updatedAt: Date }
+
+interface Props {
+  products: Product[];
+}
+const { products } = Astro.props;
+---
+<output id="updated"></output>
+<script type="application/json" id="products" set:html={JSON.stringify(products)} />
+
+<script>
+  import { bind } from "starbind:components/ProductList";
+  import type { Product } from "../products";
+
+  const ui = bind(document);
+  const products: Product[] = JSON.parse(ui.products.text);
+  ui.updated.value = products[0].updatedAt.toLocaleDateString();
+</script>
+```
+
+The same `Product` type is on both sides, and type checking passes. It still has two bugs, one at each end, and `starbinddata()` finds both:
+
+```text
+src/components/ProductList.astro:10: the data may end the <script> it is written in: write it with scriptJson(…) of starbind/json.
+src/components/ProductList.astro:17: "[].updatedAt" is a Date in the script's type, which JSON.parse never gives back: write what JSON has for it on the server.
+```
+
+- **Line 10**: `name` is a string, so it may contain `</script>`. That would end the element in the middle of the JSON, and the browser would read the rest as HTML. If users can edit product names, that is an injection hole. A CSP would block an injected script, but not the rest of the injected HTML.
+- **Line 17**: JSON has no dates. `updatedAt` arrives as a string, and `toLocaleDateString()` throws. TypeScript does not object, because `JSON.parse` returns `any`, which it accepts as whatever type you write.
+
+Both are small fixes. For the first, starbind has a function, `scriptJson` (from 0.6.3). It is `JSON.stringify` with every `<` escaped, and `JSON.parse` reads the result as usual:
+
+```astro
+---
+import { scriptJson } from "starbind/json";
+// …
+---
+<script type="application/json" id="products" set:html={scriptJson(products)} />
+```
+
+For the second, give the date the type it has in JSON, `string`, and make the `Date` in the script:
+
+```ts
+type ProductJson = Omit<Product, "updatedAt"> & { updatedAt: string };
+
+const products: ProductJson[] = JSON.parse(ui.products.text);
+ui.updated.value = new Date(products[0].updatedAt).toLocaleDateString();
+```
+
+Here both ends share `Product`. Where they do not, they can drift apart. Say `src/components/Prices.astro` writes a smaller object for its script, and the script has its own type for it. When the template calls a property `amount` and the script reads `price`, you get this:
+
+```text
+src/components/Prices.astro:18: the template writes { name: string; amount: number; }[], not { name: string; price: number; }[].
+```
+
+Data read with no type at all is reported too, and so are values that JSON cannot hold, such as a `Map`, which becomes `{}`.
+
+### Putting TypeScript 7.1 to work
+
+To compare the two ends, `starbinddata()` needs two types: that of `products` in the frontmatter, and the one the `<script>` gives to the result of `JSON.parse`. Only TypeScript knows these for certain, with every import and inferred type resolved. starbind asks it through two features that are new in [TypeScript 7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/):
+
+- **Content mappers** let TypeScript read files of other formats. Astro publishes one for `.astro`, so your frontmatter and scripts are checked as part of the project, like any `.ts` file.
+- **The new API** lets a tool ask about types. starbind finds the value a template writes and the `JSON.parse` that reads it, and asks for the type of each.
+
+The comparison itself is starbind's own, because TypeScript's would not help here: in `ProductList.astro`, both sides say `Product`, so to TypeScript they are the same. starbind compares what is left after JSON: a `Date` has become a string, and a property that is `undefined` is gone.
+
+So there is no schema to write: `starbinddata()` compares the types in your code. It does not check the data itself at run time.
+
+To set it up, install TypeScript 7.1 or later and the content mapper:
+
+```bash
+pnpm add -D typescript@^7.1 @astrojs/ts-content-mapper
+```
+
+Add the mapper to your `tsconfig.json`:
+
+```json
+{
+  "extends": "astro/tsconfigs/strict",
+  "contentMappers": [
+    { "package": "@astrojs/ts-content-mapper", "extensions": [".astro"] }
+  ]
+}
+```
+
+And add the integration:
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+import starbind, { starbinddata, starbindpage } from "starbind";
+
+export default defineConfig({
+  integrations: [starbind(), starbindpage(), starbinddata()],
+});
+```
+
+One thing changes: `astro check` does not run on TypeScript 7. Replace it with a script in `package.json`. `astro sync` logs starbind's reports, and `tsc` checks the types, now in `.astro` files too:
+
+```json
+{
+  "scripts": {
+    "check": "astro sync && tsc --noEmit --runExternalCode"
+  }
+}
+```
+
+`--runExternalCode` is there because a content mapper is code from your `node_modules`, which TypeScript does not run without your permission.
+
+If you are not ready to move to TypeScript 7, `starbinddata({ types: false })` works without it. It turns off the checks of the JSON itself, and still reports `<script define:vars>`.
+
+## Try it
+
+Both integrations can fail your build, so they do not guess: where starbind cannot tell, it reports nothing. The nesting rules, for example, are tested against what Chromium itself does with each pair of tags. So a page without reports can still have mistakes. You can turn off any kind of report with its option, such as `starbindpage({ nesting: false })`.
+
+Start with `starbindpage()`: it needs only its line in the config, and it works even if you never call `bind`. starbind requires Astro 7 (7.5 or later) and Node 24 or later. The full lists of reports and options are in the docs for [starbindpage](https://github.com/koji-1009/starbind/blob/main/docs/starbindpage.md) and [starbinddata](https://github.com/koji-1009/starbind/blob/main/docs/starbinddata.md). If starbind reports something that is not a mistake, please open an issue.
+
+<LinkCard url="https://github.com/koji-1009/starbind" />
