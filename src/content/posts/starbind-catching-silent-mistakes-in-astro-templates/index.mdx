@@ -244,24 +244,9 @@ astro sync && tsc --noEmit --runExternalCode
 
 If you are not ready for that, `starbinddata({ types: false })` works without TypeScript 7. It turns off the checks of the JSON itself, and keeps the ones for `<script define:vars>` and for JSON in `data-…` attributes.
 
-## Only what is certain
-
-A check that fails the build has to be right. If it is wrong now and then, people turn it off. So both integrations report only what is certain, and stay silent about the rest:
-
-- An attribute whose value is not known at build time is not reported, nor is one that a `{...rest}` before it may set.
-- A missing `id` is reported only on pages where every `id` is known.
-- In `<p>{items.map(() => <div>…</div>)}</p>`, the `<div>` is not reported when the build does not know `items`.
-- Data is compared only when the script reads it through starbind's reference, not through `getElementById` or `querySelector`.
-
-This means that no report does not prove a page correct. It does mean that a report is worth reading.
-
-The nesting rules were compared with Chromium itself: over [735,360 chains of four elements](https://github.com/koji-1009/starbind/pull/108), nothing was reported that Chromium leaves in place, and nothing it moves was missed. An early version of the data checks was [tried on the sources of Astro's and Cloudflare's docs and Starlight's components](https://github.com/koji-1009/starbind/pull/101), and all 9 reports there were correct.
-
-If you disagree with a kind of report, each one has its own option, such as `starbindpage({ nesting: false })`.
-
-As before, none of this reaches the browser. The checks run at build time, and the HTML and the generated `bind` stay the same.
-
 ## Try it
+
+Both integrations can fail your build, so they report only what is certain and stay silent about the rest. The nesting rules, for example, were compared with Chromium over [735,360 combinations of elements](https://github.com/koji-1009/starbind/pull/108), without a false report. The other side of this is that a page with no reports is not proven correct. If you do not want a certain kind of report, turn it off with its option, such as `starbindpage({ nesting: false })`.
 
 Start with `starbindpage()`: it needs no setup beyond the config above, and it works even if you never call `bind`. starbind requires Astro 7.5 and Node 24 or later. The full lists of reports and options are in the docs for [starbindpage](https://github.com/koji-1009/starbind/blob/main/docs/starbindpage.md) and [starbinddata](https://github.com/koji-1009/starbind/blob/main/docs/starbinddata.md). If it reports something that is not wrong, please open an issue.
 
