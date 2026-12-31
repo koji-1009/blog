@@ -215,13 +215,24 @@ the template writes { name: string; amount: number; }[], not { name: string; pri
 
 Data read with no type at all is reported too, and so are values that JSON drops, such as a `Map`, which becomes `{}`.
 
-### It needs TypeScript 7.1
+### Putting TypeScript 7.1 to work
 
-Unlike `starbindpage()`, this one has requirements. It reads types with your project's own TypeScript, 7.1 or later, and Astro's content mapper for it:
+To compare the two ends, `starbinddata()` needs two types: that of `products` in the frontmatter, and the one the `<script>` gives to the result of `JSON.parse`. Only TypeScript knows these for certain, with every import and inferred type resolved. Two features that are new in [TypeScript 7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/) make it possible to ask:
+
+- **Content mappers** let TypeScript read files of other formats. Astro publishes one for `.astro`, so your frontmatter and scripts are checked as part of the project, like any `.ts` file.
+- **The new API** lets a tool ask about types. starbind finds the value a template writes and the `JSON.parse` that reads it, and asks for the type of each.
+
+The comparison itself is starbind's own, because TypeScript's would not help here: both sides say `Product`, so to TypeScript they are the same. starbind compares what is left after JSON. A `Date` has become a string, a property that is `undefined` is gone, and a `Map` is an empty object.
+
+So there is no schema to write, and nothing is validated at run time. The types you already have are enough.
+
+This is the setup. Install TypeScript 7.1 or later and the content mapper:
 
 ```bash
 pnpm add -D typescript@^7.1 @astrojs/ts-content-mapper
 ```
+
+Register the mapper in `tsconfig.json`:
 
 ```json
 {
@@ -231,6 +242,8 @@ pnpm add -D typescript@^7.1 @astrojs/ts-content-mapper
   ]
 }
 ```
+
+And add the integration:
 
 ```js
 // astro.config.mjs
@@ -242,13 +255,15 @@ export default defineConfig({
 });
 ```
 
-`astro check` does not run on TypeScript 7, so moving to it also means checking types with `tsc`:
+With the mapper, `tsc` itself can check `.astro` files. That matters because `astro check` does not run on TypeScript 7, and this takes its place:
 
 ```bash
 astro sync && tsc --noEmit --runExternalCode
 ```
 
-If you are not ready for that, `starbinddata({ types: false })` works without TypeScript 7. It turns off the checks of the JSON itself, and keeps the ones for `<script define:vars>` and for JSON in `data-…` attributes.
+`--runExternalCode` is there because a content mapper is code from your `node_modules`, which TypeScript does not run without your permission.
+
+If you are not ready to move to TypeScript 7, `starbinddata({ types: false })` works without it. It turns off the checks of the JSON itself, and keeps the ones for `<script define:vars>` and for JSON in `data-…` attributes.
 
 ## Try it
 
