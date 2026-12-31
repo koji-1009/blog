@@ -1,6 +1,6 @@
 ---
 title: "starbind: Catching Silent Mistakes in Astro Templates"
-description: Two new checks in starbind 0.6 find buttons that cannot work, elements the browser moves, and JSON that does not match the type a script gives it.
+description: Two new checks in starbind 0.6 find buttons that cannot work, elements the browser moves, and data that does not reach a script as the type it expects.
 pubDate: 2026-12-31
 tags: [astro, typescript, html]
 ---
@@ -37,14 +37,12 @@ Click "Filters", and the panel does not open. The form is submitted instead.
 
 A `<button>` without a `type` is a submit button, and inside a form, `popovertarget` only works on `type="button"`. Each of the three files is fine on its own, the types are correct, the build passes, and the browser logs nothing.
 
-[starbind](https://github.com/koji-1009/starbind) already reads every template and renders each page with its components at build time. [In the first post](/posts/starbind-view-binding-for-astro-components/), it used that to generate typed DOM references and to find duplicate `id`s.
+What is broken here is a connection: one element refers to another by `id`, and nothing checks that the two fit.
 
-Once a script could reach its static elements type-safely, I wanted to know what else gets in the way when you build with plain Astro, without a UI framework. Two ideas came out of sorting that through in discussions with AI. If scripts and `id`s are the foundation, then features like `commandfor`, which also work by `id`, can be checked in the same way. And plain Astro is a good place to write a strict Content Security Policy (CSP) against XSS, as long as data reaches scripts in a form the policy allows.
+[The first version of starbind](/posts/starbind-view-binding-for-astro-components/) made one such connection safe, the one from a script to the elements of its template. With that in place, I looked at what else can come apart when you build with plain Astro, without a UI framework. Working through it in discussions with AI, I found two more connections to check, and [starbind](https://github.com/koji-1009/starbind) 0.6 has an optional integration for each:
 
-Version 0.6 turns them into two optional integrations:
-
-- **`starbindpage()`** checks the HTML of each page: elements that refer to each other by `id`, and elements the browser does not leave where you wrote them.
-- **`starbinddata()`** checks the JSON a template writes for its script: that it arrives as the type the script gives it, and in a form a CSP allows.
+- **From element to element: `starbindpage()`.** `popovertarget`, `commandfor` and `<label for>` all name another element by `id`. starbind already renders each page with its components at build time to find duplicate `id`s, so it can also tell whether the element named is there and of the right kind.
+- **From the server to a script: `starbinddata()`.** Under a strict Content Security Policy (CSP), data should reach a script as JSON, not as part of its code. But JSON has no types, so the server and the script can disagree without anyone noticing.
 
 ## Checking the page: `starbindpage()`
 
@@ -118,7 +116,45 @@ It also reports content that the browser moves out of a `<table>`, a `<form>` in
 
 ## Checking the data: `starbinddata()`
 
-The second integration is about the other thing a script takes from its template: data. The usual way to pass it is JSON in a `<script type="application/json">`. This is `src/components/ProductList.astro`:
+The second connection carries data from the server to a script. There are two ways to write it in a template, and a CSP decides between them.
+
+### Why the data should be JSON
+
+The shortcut in Astro is `define:vars`, here in `src/components/Theme.astro`:
+
+```astro
+---
+const { theme } = Astro.props;
+---
+<script define:vars={{ theme }}>
+  document.documentElement.dataset.theme = theme;
+</script>
+```
+
+It writes the value into the code of the script. That is exactly what a CSP against XSS is suspicious of: the browser should run only the code you wrote, and here the code changes with the data.
+
+Without `define:vars`, plain Astro suits a strict policy very well. It bundles each component's `<script>` at build time, so the code is the same whatever the data is. Turn on [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), and Astro gives each page a policy with the hashes of its scripts, with no need for `'unsafe-inline'`:
+
+```js
+export default defineConfig({
+  security: { csp: true },
+  integrations: [starbind(), starbinddata()],
+});
+```
+
+That policy blocks the script above. Astro does not apply it in `astro dev`, so the script works while you develop and stops working in the built site. `starbinddata()` warns about every `<script define:vars>`, and with `security.csp` on, it is an error:
+
+```text
+src/components/Theme.astro:4: define:vars makes an inline script the page's Content Security Policy blocks: write the data to <script type="application/json">.
+```
+
+JSON in a `<script type="application/json">` keeps code and data apart. The browser never runs it, so the policy has nothing to block, and the script that reads it stays a normal bundled one.
+
+Before you turn the policy on, check Astro's list of limitations: `<ClientRouter />` and Shiki, for example, are not supported.
+
+### What JSON loses
+
+JSON has a price of its own: the types stop at `JSON.stringify`. This is `src/components/ProductList.astro`:
 
 ```astro
 ---
@@ -149,7 +185,7 @@ src/components/ProductList.astro:10: the data may end the <script> it is written
 src/components/ProductList.astro:17: "[].updatedAt" is a Date in the script's type, which JSON.parse never gives back: write what JSON has for it on the server.
 ```
 
-- **Line 10**: `name` is a string, so it may contain `</script>`. That would end the element in the middle of the JSON, and the browser would read the rest as HTML. If users can edit product names, that is an injection hole.
+- **Line 10**: `name` is a string, so it may contain `</script>`. That would end the element in the middle of the JSON, and the browser would read the rest as HTML. If users can edit product names, that is an injection hole. A CSP would block an injected script, but not the rest of the injected HTML.
 - **Line 17**: JSON has no dates. `updatedAt` arrives as a string, and `toLocaleDateString()` throws.
 
 Both are small fixes. Escape the `<`, and give the data the type it really has:
@@ -172,27 +208,6 @@ the template writes { name: string; amount: number; }[], not { name: string; pri
 ```
 
 Data read with no type at all is reported too, and so are values that JSON drops, such as a `Map`, which becomes `{}`.
-
-### Data that works with a CSP
-
-Escaping keeps an injected `</script>` out of the page. A CSP is the second line of defense: if something does get injected, the browser refuses to run it. Astro can write one for you with [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), which gives each page a policy with the hashes of the scripts Astro bundled:
-
-```js
-export default defineConfig({
-  security: { csp: true },
-  integrations: [starbind(), starbinddata()],
-});
-```
-
-In plain Astro, this fits well. A component's `<script>` is bundled at build time, so its hash is known, and no `'unsafe-inline'` is needed. JSON in a `<script type="application/json">` is data that the browser never runs, so the policy leaves it alone. With the policy on, the fixed product list works as before, while an injected `onerror` handler is blocked.
-
-The exception is `<script define:vars={…}>`, Astro's shortcut for passing values to a script. It writes the values into an inline script, and the policy blocks that script. `starbinddata()` always warns about `define:vars`, and makes it an error when `security.csp` is on:
-
-```text
-src/components/Vars.astro:4: define:vars makes an inline script the page's Content Security Policy blocks: write the data to <script type="application/json">.
-```
-
-So the data goes into JSON, the JSON is checked against the type the script gives it, and the policy can stay strict. Before you turn it on, note that Astro's CSP does not support `<ClientRouter />` or Shiki, and that it has no effect in `astro dev`: test it with `astro build` and `astro preview`.
 
 ### It needs TypeScript 7.1
 
