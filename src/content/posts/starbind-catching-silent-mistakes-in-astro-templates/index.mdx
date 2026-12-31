@@ -120,18 +120,20 @@ The second connection carries data from the server to a script. There are two wa
 
 ### Why the data should be JSON
 
-The shortcut in Astro is `define:vars`, here in `src/components/Theme.astro`:
+The shortcut in Astro is `define:vars`, here in `src/components/Total.astro`:
 
 ```astro
 ---
-const { theme } = Astro.props;
+const { prices } = Astro.props;
 ---
-<script define:vars={{ theme }}>
-  document.documentElement.dataset.theme = theme;
+<output id="total"></output>
+<script define:vars={{ prices }}>
+  const total = prices.reduce((sum, price) => sum + price, 0);
+  document.querySelector("#total").value = total;
 </script>
 ```
 
-It writes the value into the code of the script. That is exactly what a CSP against XSS is suspicious of: the browser should run only the code you wrote, and here the code changes with the data.
+It writes the values into the code of the script. That is exactly what a CSP against XSS is suspicious of: the browser should run only the code you wrote, and here the code changes with the data.
 
 Without `define:vars`, plain Astro suits a strict policy very well. It bundles each component's `<script>` at build time, so the code is the same whatever the data is. Turn on [`security.csp`](https://docs.astro.build/en/reference/configuration-reference/#securitycsp), and Astro gives each page a policy with the hashes of its scripts, with no need for `'unsafe-inline'`:
 
@@ -145,7 +147,7 @@ export default defineConfig({
 That policy blocks the script above. Astro does not apply it in `astro dev`, so the script works while you develop and stops working in the built site. `starbinddata()` warns about every `<script define:vars>`, and with `security.csp` on, it is an error:
 
 ```text
-src/components/Theme.astro:4: define:vars makes an inline script the page's Content Security Policy blocks: write the data to <script type="application/json">.
+src/components/Total.astro:5: define:vars makes an inline script the page's Content Security Policy blocks: write the data to <script type="application/json">.
 ```
 
 JSON in a `<script type="application/json">` keeps code and data apart. The browser never runs it, so the policy has nothing to block, and the script that reads it stays a normal bundled one.
@@ -178,7 +180,7 @@ const { products } = Astro.props;
 </script>
 ```
 
-The same `Product` type is on both sides, and type checking passes. It still has two bugs, because `JSON.parse` returns `any`, and TypeScript accepts whatever type you give that. `starbinddata()` compares the two ends:
+The same `Product` type is on both sides, and type checking passes. It still has two bugs, one at each end, and `starbinddata()` finds both:
 
 ```text
 src/components/ProductList.astro:10: the data may end the <script> it is written in: write it with scriptJson(…) of starbind/json.
@@ -186,7 +188,7 @@ src/components/ProductList.astro:17: "[].updatedAt" is a Date in the script's ty
 ```
 
 - **Line 10**: `name` is a string, so it may contain `</script>`. That would end the element in the middle of the JSON, and the browser would read the rest as HTML. If users can edit product names, that is an injection hole. A CSP would block an injected script, but not the rest of the injected HTML.
-- **Line 17**: JSON has no dates. `updatedAt` arrives as a string, and `toLocaleDateString()` throws.
+- **Line 17**: JSON has no dates. `updatedAt` arrives as a string, and `toLocaleDateString()` throws. TypeScript does not object, because `JSON.parse` returns `any`, which it accepts as whatever type you write.
 
 Both are small fixes. For the first, starbind has a function, `scriptJson`. It is `JSON.stringify` with every `<` escaped, and `JSON.parse` reads the result as usual:
 
@@ -263,7 +265,7 @@ astro sync && tsc --noEmit --runExternalCode
 
 `--runExternalCode` is there because a content mapper is code from your `node_modules`, which TypeScript does not run without your permission.
 
-If you are not ready to move to TypeScript 7, `starbinddata({ types: false })` works without it. It turns off the checks of the JSON itself, and keeps the ones for `<script define:vars>` and for JSON in `data-…` attributes.
+If you are not ready to move to TypeScript 7, `starbinddata({ types: false })` works without it. It turns off the checks of the JSON itself, and still reports `<script define:vars>`.
 
 ## Try it
 
