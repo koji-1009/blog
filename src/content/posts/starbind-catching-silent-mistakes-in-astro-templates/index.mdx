@@ -106,7 +106,7 @@ A `<p>` cannot contain a `<div>`, so the HTML parser closes the paragraph early.
 <p class="lead">Prices exclude tax. </p><div class="note">Updated daily.</div><p></p>
 ```
 
-The note is no longer in the paragraph, `.lead .note` matches nothing, and there is an extra empty `<p>`. The page's source shows a `<Note>` in a `<p>`, and only the component knows that it is a `<div>`. starbind sees both:
+The note is no longer in the paragraph, so a CSS rule such as `.lead .note { … }` does not apply to it, and there is an extra empty `<p>`. The page's source shows a `<Note>` in a `<p>`, and only the component knows that it is a `<div>`. starbind sees both:
 
 ```text
 src/components/Note.astro:1: <div> is not in the <p> at src/pages/about.astro:5: the browser ends the <p> before it. Move it out. (in src/pages/about.astro)
