@@ -181,18 +181,24 @@ const { products } = Astro.props;
 The same `Product` type is on both sides, and type checking passes. It still has two bugs, because `JSON.parse` returns `any`, and TypeScript accepts whatever type you give that. `starbinddata()` compares the two ends:
 
 ```text
-src/components/ProductList.astro:10: the data may end the <script> it is written in: add .replaceAll("<", "\\u003c") to the JSON.
+src/components/ProductList.astro:10: the data may end the <script> it is written in: write it with scriptJson(…) of starbind/json.
 src/components/ProductList.astro:17: "[].updatedAt" is a Date in the script's type, which JSON.parse never gives back: write what JSON has for it on the server.
 ```
 
 - **Line 10**: `name` is a string, so it may contain `</script>`. That would end the element in the middle of the JSON, and the browser would read the rest as HTML. If users can edit product names, that is an injection hole. A CSP would block an injected script, but not the rest of the injected HTML.
 - **Line 17**: JSON has no dates. `updatedAt` arrives as a string, and `toLocaleDateString()` throws.
 
-Both are small fixes. Escape the `<`, and give the data the type it really has:
+Both are small fixes. For the first, starbind has a function, `scriptJson`. It is `JSON.stringify` with every `<` escaped, and `JSON.parse` reads the result as usual:
 
 ```astro
-<script type="application/json" id="products" set:html={JSON.stringify(products).replaceAll("<", "\\u003c")} />
+---
+import { scriptJson } from "starbind/json";
+// …
+---
+<script type="application/json" id="products" set:html={scriptJson(products)} />
 ```
+
+For the second, give the data the type it really has:
 
 ```ts
 type ProductJson = Omit<Product, "updatedAt"> & { updatedAt: string };
