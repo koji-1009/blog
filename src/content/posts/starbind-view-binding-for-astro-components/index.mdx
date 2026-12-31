@@ -2,6 +2,7 @@
 title: "starbind: View Binding for Astro Components"
 description: starbind generates typed DOM references and duplicate-ID checks from your .astro templates, with no dependencies and no selector strings in client scripts.
 pubDate: 2026-12-26
+updatedDate: 2026-12-31
 tags: [astro, typescript, coding-agents]
 ---
 
@@ -145,7 +146,7 @@ And `.astro/integrations/starbind/bindings.d.ts` holds its declaration. The gene
 ```ts
 declare module "starbind:components/OrderForm" {
   export interface Refs {
-    /** Bound to <div> `id="promo-banner"` (live conditional/nullable getter) in `src/components/OrderForm.astro` */
+    /** Bound to <div> `id="promo-banner"` (nullable: in a `{…}` that may not render it) in `src/components/OrderForm.astro` */
     readonly "promoBanner": HTMLDivElement | null;
     /** Bound to <select> `id="plan-type"` (eager required) in `src/components/OrderForm.astro` */
     readonly "planType": HTMLSelectElement;
@@ -163,7 +164,7 @@ The two files grow at very different prices. TypeScript erases types before anyt
 
 The generated module imports nothing. If a template has no required elements, `required` is omitted; if it binds nothing, `find` is omitted too. `CSS.escape` handles characters that are valid in an `id` but special in a CSS selector, and `root` itself is checked before searching inside it.
 
-starbind has no `dependencies` of its own — only a peer dependency on `astro`. Templates are read at build time, and none of that machinery enters the client bundle. Each module also exports `Refs`, so helper functions or controller classes outside the `.astro` file can accept `ui: Refs` without importing DOM selectors.
+starbind has no `dependencies` of its own, and `astro` is its only required peer dependency. Templates are read at build time, and none of that machinery enters the client bundle. Each module also exports `Refs`, so helper functions or controller classes outside the `.astro` file can accept `ui: Refs` without importing DOM selectors.
 
 ## Types follow the template
 
@@ -186,7 +187,7 @@ Typing `ui.planType` as non-null is only sound if the template really guarantees
   ```
 
   Build-time conditions such as `{import.meta.env.PROD ? … : …}` follow the same rule: a branch that never renders is not bound, and an element on a branch that always renders stays required.
-- **Anything that may not render drops to `| null`.** If the frontmatter may return early (such as `if (!user) return Astro.redirect("/login");`), Astro skips the template on that path, so every binding becomes `| null`. Elements placed after markup the build cannot see through — a `<slot />`, another component, `{content}`, or `{photos.map(…)}` — also drop to `| null` (and wider namespace types where unclosed markup could affect parsing). Putting static controls above `.map(…)` or `<slot />`, as `OrderForm.astro` does with `<output id="selected-count">`, keeps them non-null.
+- **Anything that may not render drops to `| null`.** If the frontmatter may return early (such as `if (!user) return Astro.redirect("/login");`), Astro skips the template on that path, so every binding becomes `| null`. Elements placed after markup the build cannot see through — a `<slot />`, `{content}`, `{photos.map(…)}`, or a component that renders such markup itself — also drop to `| null` (and wider namespace types where unclosed markup could affect parsing). Putting static controls above `.map(…)` or `<slot />`, as `OrderForm.astro` does with `<output id="selected-count">`, keeps them non-null.
 - **Tag contexts and possible ID overlaps are reflected in the union.** An `<a>` in HTML is `HTMLAnchorElement`, while an `<a>` inside `<svg>` is `SVGAElement`. And because `bind` returns the first matching element, a lookup function's return type includes any other element in the template whose `id` its argument could produce: inside `<div id="photo-cards">`, ``<button id={`photo-${photo.id}`}>`` could produce `"photo-cards"` when `photo.id` is `"cards"`, so `ui.photo(photoId)` includes `HTMLDivElement` in its return type.
 
 ## Catching duplicate IDs across a page
@@ -240,6 +241,6 @@ Three choices let me trust and maintain a library whose code I did not write:
 
 ## Try it
 
-starbind requires Astro 7 (`^7.3.6`) and Node 24 or later. It is on [npm](https://www.npmjs.com/package/starbind) and [MIT-licensed](https://github.com/koji-1009/starbind/blob/main/LICENSE). If you write `<script>` tags in Astro, try it on a component or two; issues and feedback are welcome.
+starbind requires Astro 7 (`^7.5.0`) and Node 24 or later. It is on [npm](https://www.npmjs.com/package/starbind) and [MIT-licensed](https://github.com/koji-1009/starbind/blob/main/LICENSE). If you write `<script>` tags in Astro, try it on a component or two; issues and feedback are welcome.
 
 <LinkCard url="https://github.com/koji-1009/starbind" />
